@@ -1,0 +1,462 @@
+{% extends "base.html" %}
+{% block title %}Admin Reference Data Dashboard — TripLedger{% endblock %}
+
+{% block content %}
+<section class="py-4 border-bottom" style="background-color: var(--bt-paper);">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+      <div>
+        <div class="bt-eyebrow mb-1">Protected Management Console</div>
+        <h1 class="h2 mb-1">Admin Reference Data Dashboard</h1>
+        <p class="small text-secondary mb-0">
+          Manage destinations, routes, transportation, hotels, restaurants, tourist places, local transport, and reference prices.
+        </p>
+      </div>
+      <div class="dropdown">
+        <button class="btn btn-sm btn-outline-forest dropdown-toggle" type="button" data-bs-toggle="dropdown">
+          Export Reference CSV (Pandas)
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end">
+          {% for tbl in export_tables %}
+          <li><a class="dropdown-item small" href="{{ url_for('admin.export_csv', table_name=tbl) }}">{{ tbl }}.csv</a></li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="py-4">
+  <div class="container">
+    <ul class="nav nav-tabs bt-admin-tabs mb-4" role="tablist">
+      <li class="nav-item"><a class="nav-link {% if active_tab == 'destinations' %}active{% endif %}" href="{{ url_for('admin.dashboard', tab='destinations') }}">Destinations ({{ destinations|length }})</a></li>
+      <li class="nav-item"><a class="nav-link {% if active_tab == 'routes' %}active{% endif %}" href="{{ url_for('admin.dashboard', tab='routes') }}">Routes ({{ routes|length }})</a></li>
+      <li class="nav-item"><a class="nav-link {% if active_tab == 'transportation' %}active{% endif %}" href="{{ url_for('admin.dashboard', tab='transportation') }}">Transportation ({{ transports|length }})</a></li>
+      <li class="nav-item"><a class="nav-link {% if active_tab == 'hotels' %}active{% endif %}" href="{{ url_for('admin.dashboard', tab='hotels') }}">Hotels ({{ hotels|length }})</a></li>
+      <li class="nav-item"><a class="nav-link {% if active_tab == 'restaurants' %}active{% endif %}" href="{{ url_for('admin.dashboard', tab='restaurants') }}">Restaurants ({{ restaurants|length }})</a></li>
+      <li class="nav-item"><a class="nav-link {% if active_tab == 'places' %}active{% endif %}" href="{{ url_for('admin.dashboard', tab='places') }}">Tourist Places ({{ places|length }})</a></li>
+      <li class="nav-item"><a class="nav-link {% if active_tab == 'local_transport' %}active{% endif %}" href="{{ url_for('admin.dashboard', tab='local_transport') }}">Local Transport ({{ local_transports|length }})</a></li>
+    </ul>
+
+    <!-- Destinations Tab -->
+    {% if active_tab == 'destinations' %}
+    <div class="row g-4">
+      <div class="col-lg-4">
+        <div class="bt-card p-4">
+          <h2 class="h5 mb-3">Add Destination</h2>
+          <form method="post" action="{{ url_for('admin.add_destination') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="mb-2"><label class="form-label">Name</label><input class="form-control form-control-sm" name="destination_name" required></div>
+            <div class="mb-2"><label class="form-label">State</label><input class="form-control form-control-sm" name="state" required></div>
+            <div class="mb-2"><label class="form-label">Country</label><input class="form-control form-control-sm" name="country" value="India" required></div>
+            <div class="mb-2"><label class="form-label">Best Time to Visit</label><input class="form-control form-control-sm" name="best_time_to_visit" placeholder="October to March" required></div>
+            <div class="row g-2 mb-2">
+              <div class="col-6"><label class="form-label">Latitude</label><input class="form-control form-control-sm" type="number" step="0.000001" name="latitude" required></div>
+              <div class="col-6"><label class="form-label">Longitude</label><input class="form-control form-control-sm" type="number" step="0.000001" name="longitude" required></div>
+            </div>
+            <div class="mb-3"><label class="form-label">Description</label><textarea class="form-control form-control-sm" name="description" rows="2" required></textarea></div>
+            <button type="submit" class="btn btn-sm btn-forest w-100">Add Destination</button>
+          </form>
+        </div>
+      </div>
+      <div class="col-lg-8">
+        <div class="bt-card p-3 table-responsive">
+          <table class="table table-sm align-middle mb-0">
+            <thead><tr><th>ID</th><th>Destination</th><th>State</th><th>Best Season</th><th>Coords</th><th></th></tr></thead>
+            <tbody>
+              {% for d in destinations %}
+              <tr>
+                <td>{{ d.destination_id }}</td>
+                <td class="fw-semibold">{{ d.destination_name }}</td>
+                <td>{{ d.state }}</td>
+                <td class="small">{{ d.best_time_to_visit }}</td>
+                <td class="small tabular-nums">{{ d.latitude }}, {{ d.longitude }}</td>
+                <td class="text-end">
+                  <form method="post" action="{{ url_for('admin.delete_destination', destination_id=d.destination_id) }}" onsubmit="return confirm('Delete destination and linked data?');">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-sm btn-outline-danger py-0">Delete</button>
+                  </form>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Routes Tab -->
+    {% if active_tab == 'routes' %}
+    <div class="row g-4">
+      <div class="col-lg-4">
+        <div class="bt-card p-4">
+          <h2 class="h5 mb-3">Add Route</h2>
+          <form method="post" action="{{ url_for('admin.add_route') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="mb-2"><label class="form-label">Source City</label><input class="form-control form-control-sm" name="source" required></div>
+            <div class="mb-2">
+              <label class="form-label">Destination</label>
+              <select class="form-select form-select-sm" name="destination_id" required>
+                {% for d in destinations %}
+                <option value="{{ d.destination_id }}">{{ d.destination_name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="row g-2 mb-2">
+              <div class="col-6"><label class="form-label">Distance (km)</label><input class="form-control form-control-sm" type="number" name="distance" required></div>
+              <div class="col-6"><label class="form-label">Est. Duration</label><input class="form-control form-control-sm" name="estimated_duration" placeholder="08h 30m" required></div>
+            </div>
+            <div class="row g-2 mb-3">
+              <div class="col-6"><label class="form-label">Source Lat</label><input class="form-control form-control-sm" type="number" step="0.000001" name="source_lat" required></div>
+              <div class="col-6"><label class="form-label">Source Lng</label><input class="form-control form-control-sm" type="number" step="0.000001" name="source_lng" required></div>
+            </div>
+            <button type="submit" class="btn btn-sm btn-forest w-100">Add Route</button>
+          </form>
+        </div>
+      </div>
+      <div class="col-lg-8">
+        <div class="bt-card p-3 table-responsive">
+          <table class="table table-sm align-middle mb-0">
+            <thead><tr><th>ID</th><th>Corridor</th><th>Distance</th><th>Duration</th><th></th></tr></thead>
+            <tbody>
+              {% for r in routes %}
+              <tr>
+                <td>{{ r.route_id }}</td>
+                <td class="fw-semibold">{{ r.source }} → {{ r.destination }}</td>
+                <td class="tabular-nums">{{ r.distance }} km</td>
+                <td>{{ r.estimated_duration }}</td>
+                <td class="text-end">
+                  <form method="post" action="{{ url_for('admin.delete_route', route_id=r.route_id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-sm btn-outline-danger py-0">Delete</button>
+                  </form>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Transportation Tab -->
+    {% if active_tab == 'transportation' %}
+    <div class="row g-4">
+      <div class="col-lg-4">
+        <div class="bt-card p-4">
+          <h2 class="h5 mb-3">Add Transportation</h2>
+          <form method="post" action="{{ url_for('admin.add_transport') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="mb-2">
+              <label class="form-label">Route</label>
+              <select class="form-select form-select-sm" name="route_id" required>
+                {% for r in routes %}
+                <option value="{{ r.route_id }}">{{ r.source }} → {{ r.destination }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="row g-2 mb-2">
+              <div class="col-6">
+                <label class="form-label">Type</label>
+                <select class="form-select form-select-sm" name="transport_type" required>
+                  <option value="Train">Train</option>
+                  <option value="Bus">Bus</option>
+                  <option value="Car">Car</option>
+                </select>
+              </div>
+              <div class="col-6"><label class="form-label">Priority</label><input class="form-control form-control-sm" type="number" name="priority" value="1" required></div>
+            </div>
+            <div class="mb-2"><label class="form-label">Operator Name</label><input class="form-control form-control-sm" name="operator_name" required></div>
+            <div class="row g-2 mb-2">
+              <div class="col-4"><label class="form-label">Dep</label><input class="form-control form-control-sm" name="departure" placeholder="08:00" required></div>
+              <div class="col-4"><label class="form-label">Arr</label><input class="form-control form-control-sm" name="arrival" placeholder="18:00" required></div>
+              <div class="col-4"><label class="form-label">Duration</label><input class="form-control form-control-sm" name="duration" placeholder="10h" required></div>
+            </div>
+            <div class="row g-2 mb-3">
+              <div class="col-6"><label class="form-label">Per Person (INR)</label><input class="form-control form-control-sm" type="number" step="0.01" name="price_per_person" value="0"></div>
+              <div class="col-6"><label class="form-label">Per Vehicle (INR)</label><input class="form-control form-control-sm" type="number" step="0.01" name="price_per_vehicle" value="0"></div>
+            </div>
+            <button type="submit" class="btn btn-sm btn-forest w-100">Add Transportation</button>
+          </form>
+        </div>
+      </div>
+      <div class="col-lg-8">
+        <div class="bt-card p-3 table-responsive">
+          <table class="table table-sm align-middle mb-0">
+            <thead><tr><th>Route</th><th>Mode / Operator</th><th>Ref. Fare (Person / Vehicle)</th><th></th></tr></thead>
+            <tbody>
+              {% for t in transports %}
+              <tr>
+                <td class="small">{{ t.source }} → {{ t.destination }}</td>
+                <td>
+                  <span class="badge text-bg-light border">{{ t.transport_type }}</span>
+                  <span class="small fw-semibold">{{ t.operator_name }}</span>
+                </td>
+                <td>
+                  <form method="post" action="{{ url_for('admin.update_transport_price', transport_id=t.transport_id) }}" class="d-flex gap-1">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="number" step="1" name="price_per_person" value="{{ t.price_per_person|int }}" class="form-control form-control-sm tabular-nums" style="width:85px;" title="Per Person INR">
+                    <input type="number" step="1" name="price_per_vehicle" value="{{ t.price_per_vehicle|int }}" class="form-control form-control-sm tabular-nums" style="width:85px;" title="Per Vehicle INR">
+                    <button type="submit" class="btn btn-sm btn-outline-forest py-0">Save</button>
+                  </form>
+                </td>
+                <td class="text-end">
+                  <form method="post" action="{{ url_for('admin.delete_transport', transport_id=t.transport_id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-sm btn-outline-danger py-0">Del</button>
+                  </form>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Hotels Tab -->
+    {% if active_tab == 'hotels' %}
+    <div class="row g-4">
+      <div class="col-lg-4">
+        <div class="bt-card p-4">
+          <h2 class="h5 mb-3">Add Hotel</h2>
+          <form method="post" action="{{ url_for('admin.add_hotel') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="mb-2">
+              <label class="form-label">Destination</label>
+              <select class="form-select form-select-sm" name="destination_id" required>
+                {% for d in destinations %}<option value="{{ d.destination_id }}">{{ d.destination_name }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="mb-2"><label class="form-label">Hotel Name</label><input class="form-control form-control-sm" name="hotel_name" required></div>
+            <div class="row g-2 mb-2">
+              <div class="col-6"><label class="form-label">Category</label><input class="form-control form-control-sm" name="category" placeholder="Budget" required></div>
+              <div class="col-6"><label class="form-label">Location</label><input class="form-control form-control-sm" name="location" required></div>
+            </div>
+            <div class="row g-2 mb-2">
+              <div class="col-4"><label class="form-label">Night (INR)</label><input class="form-control form-control-sm" type="number" name="price_per_night" required></div>
+              <div class="col-4"><label class="form-label">Guests/Rm</label><input class="form-control form-control-sm" type="number" name="persons_per_room" value="2" required></div>
+              <div class="col-4"><label class="form-label">Priority</label><input class="form-control form-control-sm" type="number" name="priority" value="4" required></div>
+            </div>
+            <div class="row g-2 mb-3">
+              <div class="col-6"><label class="form-label">Rating</label><input class="form-control form-control-sm" type="number" step="0.1" name="rating" value="4.2"></div>
+              <div class="col-6"><label class="form-label">Facilities</label><input class="form-control form-control-sm" name="facilities" value="Wi-Fi, AC"></div>
+            </div>
+            <button type="submit" class="btn btn-sm btn-forest w-100">Add Hotel</button>
+          </form>
+        </div>
+      </div>
+      <div class="col-lg-8">
+        <div class="bt-card p-3 table-responsive">
+          <table class="table table-sm align-middle mb-0">
+            <thead><tr><th>Destination</th><th>Hotel</th><th>Ref. Night Rate &amp; Priority</th><th></th></tr></thead>
+            <tbody>
+              {% for h in hotels %}
+              <tr>
+                <td class="small">{{ h.destination_name }}</td>
+                <td><div class="fw-semibold small">{{ h.hotel_name }}</div><small class="text-muted">{{ h.category }} · {{ h.persons_per_room }}/rm</small></td>
+                <td>
+                  <form method="post" action="{{ url_for('admin.update_hotel_price', hotel_id=h.hotel_id) }}" class="d-flex gap-1">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="number" step="1" name="price_per_night" value="{{ h.price_per_night|int }}" class="form-control form-control-sm tabular-nums" style="width:90px;">
+                    <input type="number" step="1" name="priority" value="{{ h.priority }}" class="form-control form-control-sm tabular-nums" style="width:55px;" title="Priority">
+                    <button type="submit" class="btn btn-sm btn-outline-forest py-0">Save</button>
+                  </form>
+                </td>
+                <td class="text-end">
+                  <form method="post" action="{{ url_for('admin.delete_hotel', hotel_id=h.hotel_id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-sm btn-outline-danger py-0">Del</button>
+                  </form>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Restaurants Tab -->
+    {% if active_tab == 'restaurants' %}
+    <div class="row g-4">
+      <div class="col-lg-4">
+        <div class="bt-card p-4">
+          <h2 class="h5 mb-3">Add Restaurant</h2>
+          <form method="post" action="{{ url_for('admin.add_restaurant') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="mb-2">
+              <label class="form-label">Destination</label>
+              <select class="form-select form-select-sm" name="destination_id" required>
+                {% for d in destinations %}<option value="{{ d.destination_id }}">{{ d.destination_name }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="mb-2"><label class="form-label">Name</label><input class="form-control form-control-sm" name="restaurant_name" required></div>
+            <div class="row g-2 mb-2">
+              <div class="col-6"><label class="form-label">Cuisine</label><input class="form-control form-control-sm" name="cuisine" required></div>
+              <div class="col-6"><label class="form-label">Meal Type</label><input class="form-control form-control-sm" name="meal_type" value="Full Day Meals" required></div>
+            </div>
+            <div class="row g-2 mb-3">
+              <div class="col-4"><label class="form-label">Per Person</label><input class="form-control form-control-sm" type="number" name="price_per_person" required></div>
+              <div class="col-4"><label class="form-label">Priority</label><input class="form-control form-control-sm" type="number" name="priority" value="4" required></div>
+              <div class="col-4"><label class="form-label">Location</label><input class="form-control form-control-sm" name="location" required></div>
+            </div>
+            <button type="submit" class="btn btn-sm btn-forest w-100">Add Restaurant</button>
+          </form>
+        </div>
+      </div>
+      <div class="col-lg-8">
+        <div class="bt-card p-3 table-responsive">
+          <table class="table table-sm align-middle mb-0">
+            <thead><tr><th>Destination</th><th>Restaurant</th><th>Ref. Per Person/Day &amp; Priority</th><th></th></tr></thead>
+            <tbody>
+              {% for r in restaurants %}
+              <tr>
+                <td class="small">{{ r.destination_name }}</td>
+                <td><div class="fw-semibold small">{{ r.restaurant_name }}</div><small class="text-muted">{{ r.cuisine }}</small></td>
+                <td>
+                  <form method="post" action="{{ url_for('admin.update_restaurant_price', restaurant_id=r.restaurant_id) }}" class="d-flex gap-1">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="number" step="1" name="price_per_person" value="{{ r.price_per_person|int }}" class="form-control form-control-sm tabular-nums" style="width:90px;">
+                    <input type="number" step="1" name="priority" value="{{ r.priority }}" class="form-control form-control-sm tabular-nums" style="width:55px;">
+                    <button type="submit" class="btn btn-sm btn-outline-forest py-0">Save</button>
+                  </form>
+                </td>
+                <td class="text-end">
+                  <form method="post" action="{{ url_for('admin.delete_restaurant', restaurant_id=r.restaurant_id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-sm btn-outline-danger py-0">Del</button>
+                  </form>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Tourist Places Tab -->
+    {% if active_tab == 'places' %}
+    <div class="row g-4">
+      <div class="col-lg-4">
+        <div class="bt-card p-4">
+          <h2 class="h5 mb-3">Add Tourist Place</h2>
+          <form method="post" action="{{ url_for('admin.add_place') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="mb-2">
+              <label class="form-label">Destination</label>
+              <select class="form-select form-select-sm" name="destination_id" required>
+                {% for d in destinations %}<option value="{{ d.destination_id }}">{{ d.destination_name }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="mb-2"><label class="form-label">Place Name</label><input class="form-control form-control-sm" name="place_name" required></div>
+            <div class="row g-2 mb-2">
+              <div class="col-6"><label class="form-label">Category</label><input class="form-control form-control-sm" name="category" required></div>
+              <div class="col-6"><label class="form-label">Location</label><input class="form-control form-control-sm" name="location" required></div>
+            </div>
+            <div class="row g-2 mb-2">
+              <div class="col-4"><label class="form-label">Entry Fee</label><input class="form-control form-control-sm" type="number" name="entry_fee" value="0" required></div>
+              <div class="col-4"><label class="form-label">Duration</label><input class="form-control form-control-sm" name="visit_duration" value="2 hrs" required></div>
+              <div class="col-4"><label class="form-label">Priority</label><input class="form-control form-control-sm" type="number" name="priority" value="4" required></div>
+            </div>
+            <div class="mb-3"><label class="form-label">Description</label><textarea class="form-control form-control-sm" name="description" rows="2"></textarea></div>
+            <button type="submit" class="btn btn-sm btn-forest w-100">Add Place</button>
+          </form>
+        </div>
+      </div>
+      <div class="col-lg-8">
+        <div class="bt-card p-3 table-responsive">
+          <table class="table table-sm align-middle mb-0">
+            <thead><tr><th>Destination</th><th>Attraction</th><th>Entry Fee (INR) &amp; Priority</th><th></th></tr></thead>
+            <tbody>
+              {% for p in places %}
+              <tr>
+                <td class="small">{{ p.destination_name }}</td>
+                <td><div class="fw-semibold small">{{ p.place_name }}</div><small class="text-muted">{{ p.category }} · {{ p.visit_duration }}</small></td>
+                <td>
+                  <form method="post" action="{{ url_for('admin.update_place_price', place_id=p.place_id) }}" class="d-flex gap-1">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="number" step="1" name="entry_fee" value="{{ p.entry_fee|int }}" class="form-control form-control-sm tabular-nums" style="width:85px;">
+                    <input type="number" step="1" name="priority" value="{{ p.priority }}" class="form-control form-control-sm tabular-nums" style="width:55px;">
+                    <button type="submit" class="btn btn-sm btn-outline-forest py-0">Save</button>
+                  </form>
+                </td>
+                <td class="text-end">
+                  <form method="post" action="{{ url_for('admin.delete_place', place_id=p.place_id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-sm btn-outline-danger py-0">Del</button>
+                  </form>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Local Transport Tab -->
+    {% if active_tab == 'local_transport' %}
+    <div class="row g-4">
+      <div class="col-lg-4">
+        <div class="bt-card p-4">
+          <h2 class="h5 mb-3">Add Local Transport</h2>
+          <form method="post" action="{{ url_for('admin.add_local_transport') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="mb-2">
+              <label class="form-label">Destination</label>
+              <select class="form-select form-select-sm" name="destination_id" required>
+                {% for d in destinations %}<option value="{{ d.destination_id }}">{{ d.destination_name }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="mb-2"><label class="form-label">Transport Type</label><input class="form-control form-control-sm" name="transport_type" placeholder="Auto Rickshaw" required></div>
+            <div class="row g-2 mb-3">
+              <div class="col-4"><label class="form-label">Min Fare</label><input class="form-control form-control-sm" type="number" name="minimum_fare" value="40" required></div>
+              <div class="col-4"><label class="form-label">Per km</label><input class="form-control form-control-sm" type="number" name="per_km_charge" value="15" required></div>
+              <div class="col-4"><label class="form-label">Priority</label><input class="form-control form-control-sm" type="number" name="priority" value="1" required></div>
+            </div>
+            <button type="submit" class="btn btn-sm btn-forest w-100">Add Local Transport</button>
+          </form>
+        </div>
+      </div>
+      <div class="col-lg-8">
+        <div class="bt-card p-3 table-responsive">
+          <table class="table table-sm align-middle mb-0">
+            <thead><tr><th>Destination</th><th>Mode</th><th>Min Fare &amp; Per-km Rate</th><th></th></tr></thead>
+            <tbody>
+              {% for l in local_transports %}
+              <tr>
+                <td class="small">{{ l.destination_name }}</td>
+                <td class="small fw-semibold">{{ l.transport_type }}</td>
+                <td>
+                  <form method="post" action="{{ url_for('admin.update_local_transport_price', local_transport_id=l.local_transport_id) }}" class="d-flex gap-1">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="number" step="1" name="minimum_fare" value="{{ l.minimum_fare|int }}" class="form-control form-control-sm tabular-nums" style="width:80px;">
+                    <input type="number" step="1" name="per_km_charge" value="{{ l.per_km_charge|int }}" class="form-control form-control-sm tabular-nums" style="width:80px;">
+                    <button type="submit" class="btn btn-sm btn-outline-forest py-0">Save</button>
+                  </form>
+                </td>
+                <td class="text-end">
+                  <form method="post" action="{{ url_for('admin.delete_local_transport', local_transport_id=l.local_transport_id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-sm btn-outline-danger py-0">Del</button>
+                  </form>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

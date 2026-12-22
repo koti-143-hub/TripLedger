@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}All Hotels in {{ destination.destination_name }} — TripLedger{% endblock %}
+
+{% block content %}
+<section class="py-4 border-bottom" style="background-color: var(--bt-paper);">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+      <div>
+        <div class="bt-eyebrow mb-1">Full Database Directory</div>
+        <h1 class="h2 mb-1">All Hotels in {{ destination.destination_name }}</h1>
+        <p class="small text-secondary mb-0">
+          Showing all {{ hotels|length }} stored stays · Room count adjusts automatically for {{ people }} guest(s) across {{ nights }} night(s).
+        </p>
+      </div>
+      {% if plan %}
+      <a href="{{ url_for('main.results') }}" class="btn btn-sm btn-outline-forest">← Back to Trip Results</a>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<section class="py-4">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4" id="directoryControls">
+      <div class="d-flex flex-wrap gap-2">
+        <button type="button" class="tl-filter-chip active" data-filter="all">All ({{ hotels|length }})</button>
+        <button type="button" class="tl-filter-chip" data-filter="budget">Budget (&le; ₹2,000/n)</button>
+        <button type="button" class="tl-filter-chip" data-filter="top">Top Rated (4.4★+)</button>
+        <button type="button" class="tl-filter-chip" data-filter="family">Family (4/room)</button>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        <label for="directorySort" class="small text-muted mb-0 text-nowrap">Sort by:</label>
+        <select id="directorySort" class="form-select form-select-sm" style="min-width: 170px;">
+          <option value="priority">Recommended</option>
+          <option value="price-asc">Price: Low to High</option>
+          <option value="rating-desc">Rating: High to Low</option>
+        </select>
+      </div>
+    </div>
+    <div class="row g-4" id="directoryGrid">
+      {% for h in hotels %}
+      {% set is_sel = plan and plan.hotel_id == h.hotel_id %}
+      {% set rooms = ((people + h.persons_per_room - 1) // h.persons_per_room) %}
+      {% set total_stay = h.price_per_night * rooms * nights %}
+      {% set tags = [] %}
+      {% if h.price_per_night <= 2000 %}{% set _ = tags.append('budget') %}{% endif %}
+      {% if h.rating >= 4.4 %}{% set _ = tags.append('top') %}{% endif %}
+      {% if h.persons_per_room >= 4 %}{% set _ = tags.append('family') %}{% endif %}
+      <div class="col-md-6 col-lg-4 js-dir-item" data-price="{{ total_stay }}" data-rating="{{ h.rating }}" data-priority="{{ h.priority }}" data-tags="{{ tags|join(',') }}">
+        <div class="bt-card d-flex flex-column h-100 {% if is_sel %}border-success{% endif %}">
+          <div class="bt-option-img" style="height: 185px;">
+            <img src="{{ h.image }}" alt="{{ h.hotel_name }}" loading="lazy" decoding="async">
+          </div>
+          <div class="p-4 d-flex flex-column flex-grow-1">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <span class="bt-badge-ref">{{ h.category }}</span>
+              <span class="small fw-semibold text-nowrap ms-2">★ {{ h.rating }}</span>
+            </div>
+            <h2 class="h5 mt-2 mb-1">{{ h.hotel_name }}</h2>
+            <p class="small text-muted mb-2">{{ h.location }} · Contact: {{ h.contact }}</p>
+            <p class="small text-secondary mb-3 flex-grow-1">
+              <strong>Facilities:</strong> {{ h.facilities }}<br>
+              <strong>Capacity:</strong> {{ h.persons_per_room }} guest(s)/room → <strong>{{ rooms }} room(s) required</strong>
+            </p>
+            <div class="pt-3 border-top mb-3">
+              <div class="d-flex justify-content-between align-items-baseline">
+                <span class="small text-muted">Reference Total ({{ nights }}n)</span>
+                <span class="h5 mb-0 tabular-nums">{{ total_stay|inr }}</span>
+              </div>
+              <div class="small text-muted tabular-nums">{{ h.price_per_night|inr }} / room / night</div>
+            </div>
+            {% if plan %}
+            <form method="post" action="{{ url_for('main.recalculate') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="hotel_id" value="{{ h.hotel_id }}">
+              <button type="submit" class="btn w-100 {% if is_sel %}btn-forest{% else %}btn-outline-forest{% endif %}">
+                {% if is_sel %}Currently Selected{% else %}Select This Hotel{% endif %}
+              </button>
+            </form>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}All Restaurants in {{ destination.destination_name }} — TripLedger{% endblock %}
+
+{% block content %}
+<section class="py-4 border-bottom" style="background-color: var(--bt-paper);">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+      <div>
+        <div class="bt-eyebrow mb-1">Full Database Directory</div>
+        <h1 class="h2 mb-1">All Restaurants in {{ destination.destination_name }}</h1>
+        <p class="small text-secondary mb-0">
+          Showing {{ restaurants|length }} stored dining options · Food cost = daily price per person × {{ people }} traveller(s) × {{ days }} day(s).
+        </p>
+      </div>
+      {% if plan %}
+      <a href="{{ url_for('main.results') }}" class="btn btn-sm btn-outline-forest">← Back to Trip Results</a>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<section class="py-4">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4" id="directoryControls">
+      <div class="d-flex flex-wrap gap-2">
+        <button type="button" class="tl-filter-chip active" data-filter="all">All ({{ restaurants|length }})</button>
+        <button type="button" class="tl-filter-chip" data-filter="budget">Budget (&le; ₹350/day)</button>
+        <button type="button" class="tl-filter-chip" data-filter="veg">Vegetarian / Thali</button>
+        <button type="button" class="tl-filter-chip" data-filter="top">Top Rated (4.5★+)</button>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        <label for="directorySort" class="small text-muted mb-0 text-nowrap">Sort by:</label>
+        <select id="directorySort" class="form-select form-select-sm" style="min-width: 170px;">
+          <option value="priority">Recommended</option>
+          <option value="price-asc">Price: Low to High</option>
+          <option value="rating-desc">Rating: High to Low</option>
+        </select>
+      </div>
+    </div>
+    <div class="row g-4" id="directoryGrid">
+      {% for r in restaurants %}
+      {% set is_sel = plan and plan.restaurant_id == r.restaurant_id %}
+      {% set total_food = r.price_per_person * people * days %}
+      {% set tags = [] %}
+      {% if r.price_per_person <= 350 %}{% set _ = tags.append('budget') %}{% endif %}
+      {% if 'veg' in r.cuisine|lower or 'thali' in r.cuisine|lower or 'tiffin' in r.restaurant_name|lower %}{% set _ = tags.append('veg') %}{% endif %}
+      {% if r.rating >= 4.5 %}{% set _ = tags.append('top') %}{% endif %}
+      <div class="col-md-6 col-lg-4 js-dir-item" data-price="{{ total_food }}" data-rating="{{ r.rating }}" data-priority="{{ r.priority }}" data-tags="{{ tags|join(',') }}">
+        <div class="bt-card d-flex flex-column h-100 {% if is_sel %}border-success{% endif %}">
+          <div class="bt-option-img" style="height: 185px;">
+            <img src="{{ r.image }}" alt="{{ r.restaurant_name }}" loading="lazy" decoding="async">
+          </div>
+          <div class="p-4 d-flex flex-column flex-grow-1">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <span class="bt-badge-ref">{{ r.cuisine }}</span>
+              <span class="small fw-semibold text-nowrap ms-2">★ {{ r.rating }}</span>
+            </div>
+            <h2 class="h5 mt-2 mb-1">{{ r.restaurant_name }}</h2>
+            <p class="small text-muted mb-2">{{ r.location }}</p>
+            <p class="small text-secondary mb-3 flex-grow-1">
+              <strong>Meal Plan:</strong> {{ r.meal_type }}<br>
+              <strong>Reference Rate:</strong> {{ r.price_per_person|inr }} per person / day
+            </p>
+            <div class="pt-3 border-top mb-3">
+              <div class="d-flex justify-content-between align-items-baseline">
+                <span class="small text-muted">Total Food Cost ({{ days }}d)</span>
+                <span class="h5 mb-0 tabular-nums">{{ total_food|inr }}</span>
+              </div>
+            </div>
+            {% if plan %}
+            <form method="post" action="{{ url_for('main.recalculate') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="restaurant_id" value="{{ r.restaurant_id }}">
+              <button type="submit" class="btn w-100 {% if is_sel %}btn-forest{% else %}btn-outline-forest{% endif %}">
+                {% if is_sel %}Currently Selected{% else %}Select This Restaurant{% endif %}
+              </button>
+            </form>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

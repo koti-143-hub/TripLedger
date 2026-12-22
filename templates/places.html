@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}Tourist Attractions in {{ destination.destination_name }} — TripLedger{% endblock %}
+
+{% block content %}
+<section class="py-4 border-bottom" style="background-color: var(--bt-paper);">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+      <div>
+        <div class="bt-eyebrow mb-1">Full Database Directory</div>
+        <h1 class="h2 mb-1">
+          {% if replace_id %}Replace Tourist Attraction in {{ destination.destination_name }}{% else %}All Tourist Attractions in {{ destination.destination_name }}{% endif %}
+        </h1>
+        <p class="small text-secondary mb-0">
+          Per-person entry fees are multiplied by {{ people }} traveller(s). Select places to update your itinerary and budget.
+        </p>
+      </div>
+      {% if plan %}
+      <a href="{{ url_for('main.results') }}" class="btn btn-sm btn-outline-forest">← Back to Trip Results</a>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<section class="py-4">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4" id="directoryControls">
+      <div class="d-flex flex-wrap gap-2">
+        <button type="button" class="tl-filter-chip active" data-filter="all">All ({{ places|length }})</button>
+        <button type="button" class="tl-filter-chip" data-filter="free">Free Entry</button>
+        <button type="button" class="tl-filter-chip" data-filter="heritage">Heritage &amp; Culture</button>
+        <button type="button" class="tl-filter-chip" data-filter="nature">Nature &amp; Beaches</button>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        <label for="directorySort" class="small text-muted mb-0 text-nowrap">Sort by:</label>
+        <select id="directorySort" class="form-select form-select-sm" style="min-width: 170px;">
+          <option value="priority">Recommended</option>
+          <option value="price-asc">Entry Fee: Low to High</option>
+          <option value="rating-desc">Rating: High to Low</option>
+        </select>
+      </div>
+    </div>
+    {% if replace_id and plan %}
+    <div class="row g-4" id="directoryGrid">
+      {% for p in places %}
+      {% set is_in_plan = p.place_id in selected_ids %}
+      {% set group_fee = p.entry_fee * people %}
+      {% set tags = [] %}
+      {% if p.entry_fee == 0 %}{% set _ = tags.append('free') %}{% endif %}
+      {% if 'fort' in p.category|lower or 'heritage' in p.category|lower or 'museum' in p.category|lower or 'palace' in p.category|lower or 'unesco' in p.category|lower or 'cultural' in p.category|lower %}{% set _ = tags.append('heritage') %}{% endif %}
+      {% if 'beach' in p.category|lower or 'waterfall' in p.category|lower or 'nature' in p.category|lower or 'lake' in p.category|lower or 'garden' in p.category|lower or 'peak' in p.category|lower or 'forest' in p.category|lower %}{% set _ = tags.append('nature') %}{% endif %}
+      <div class="col-md-6 col-lg-4 js-dir-item" data-price="{{ group_fee }}" data-rating="{{ p.rating }}" data-priority="{{ p.priority }}" data-tags="{{ tags|join(',') }}">
+        <div class="bt-card d-flex flex-column h-100">
+          <div class="bt-option-img" style="height: 185px;">
+            <img src="{{ p.image }}" alt="{{ p.place_name }}" loading="lazy" decoding="async">
+          </div>
+          <div class="p-4 d-flex flex-column flex-grow-1">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <span class="bt-badge-ref">{{ p.category }}</span>
+              <span class="small fw-semibold text-nowrap ms-2">★ {{ p.rating }}</span>
+            </div>
+            <h2 class="h5 mt-2 mb-1">{{ p.place_name }}</h2>
+            <p class="small text-muted mb-2">{{ p.location }} · {{ p.visit_duration }}</p>
+            <p class="small text-secondary mb-3 flex-grow-1">{{ p.description }}</p>
+            <div class="pt-3 border-top mb-3">
+              <div class="fw-bold tabular-nums">
+                {% if p.entry_fee == 0 %}Free Entry{% else %}{{ group_fee|inr }} total ({{ p.entry_fee|inr }} × {{ people }}){% endif %}
+              </div>
+            </div>
+            <form method="post" action="{{ url_for('main.recalculate') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="replace_place_id" value="{{ replace_id }}">
+              <input type="hidden" name="new_place_id" value="{{ p.place_id }}">
+              <button type="submit" class="btn w-100 {% if p.place_id == replace_id %}btn-forest{% else %}btn-outline-forest{% endif %}">
+                {% if p.place_id == replace_id %}Keep Current Place{% elif is_in_plan %}Move to This Slot{% else %}Use This Place{% endif %}
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <form method="post" action="{{ url_for('main.recalculate') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-3">
+        <span class="small text-muted">Check the attractions you want in your itinerary, then update your plan.</span>
+        {% if plan %}
+        <button type="submit" class="btn btn-forest text-nowrap">Update Itinerary &amp; Recalculate</button>
+        {% endif %}
+      </div>
+      <div class="row g-4" id="directoryGrid">
+        {% for p in places %}
+        {% set is_in_plan = p.place_id in selected_ids %}
+        {% set group_fee = p.entry_fee * people %}
+        {% set tags = [] %}
+        {% if p.entry_fee == 0 %}{% set _ = tags.append('free') %}{% endif %}
+        {% if 'fort' in p.category|lower or 'heritage' in p.category|lower or 'museum' in p.category|lower or 'palace' in p.category|lower or 'unesco' in p.category|lower or 'cultural' in p.category|lower %}{% set _ = tags.append('heritage') %}{% endif %}
+        {% if 'beach' in p.category|lower or 'waterfall' in p.category|lower or 'nature' in p.category|lower or 'lake' in p.category|lower or 'garden' in p.category|lower or 'peak' in p.category|lower or 'forest' in p.category|lower %}{% set _ = tags.append('nature') %}{% endif %}
+        <div class="col-md-6 col-lg-4 js-dir-item" data-price="{{ group_fee }}" data-rating="{{ p.rating }}" data-priority="{{ p.priority }}" data-tags="{{ tags|join(',') }}">
+          <label class="bt-card d-flex flex-column h-100 w-100" style="cursor:pointer;">
+            <div class="bt-option-img" style="height: 185px;">
+              <img src="{{ p.image }}" alt="{{ p.place_name }}">
+            </div>
+            <div class="p-4 d-flex flex-column flex-grow-1">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="bt-badge-ref">{{ p.category }}</span>
+                <div class="form-check m-0">
+                  <input class="form-check-input" type="checkbox" name="place_ids" value="{{ p.place_id }}" {% if is_in_plan %}checked{% endif %}>
+                  <span class="small fw-semibold">Include</span>
+                </div>
+              </div>
+              <h2 class="h5 mb-1">{{ p.place_name }}</h2>
+              <p class="small text-muted mb-2">{{ p.location }} · {{ p.visit_duration }} · ★ {{ p.rating }}</p>
+              <p class="small text-secondary mb-3 flex-grow-1">{{ p.description }}</p>
+              <div class="pt-2 border-top fw-bold tabular-nums">
+                {% if p.entry_fee == 0 %}Free Entry{% else %}{{ group_fee|inr }} total ({{ p.entry_fee|inr }} × {{ people }}){% endif %}
+              </div>
+            </div>
+          </label>
+        </div>
+        {% endfor %}
+      </div>
+      {% if plan %}
+      <div class="mt-4 text-end">
+        <button type="submit" class="btn btn-forest px-4">Save Attraction Selection &amp; Recalculate</button>
+      </div>
+      {% endif %}
+    </form>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

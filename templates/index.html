@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% block title %}TripLedger — Plan Your Next Trip Without Overspending{% endblock %}
+
+{% block content %}
+<section class="bt-hero" id="plannerFormSection">
+  <div class="container">
+    <div class="row align-items-center g-4 g-lg-5">
+      <div class="col-lg-6">
+        <div class="bt-eyebrow mb-2">Deterministic Cost Estimation · Reference Dataset</div>
+        <h1 class="display-5 fw-bold mb-3">Plan your next trip without overspending.</h1>
+        <p class="lead text-secondary mb-4" style="font-size:1.05rem;">
+          Know what your trip costs before you pack. Enter your origin, destination, travellers, duration, and total budget in INR—TripLedger computes transport, room-adjusted stays, daily meals, entry fees, and local travel transparently from curated reference records.
+        </p>
+
+        <div class="bt-hero-media">
+          <img src="{{ url_for('static', filename='images/hero-india.jpg') }}" alt="Coastal fort and palm headland in India at golden hour" fetchpriority="high" decoding="async">
+          <div class="bt-hero-caption">
+            <strong>Curated Indian Routes</strong> · Transparent INR estimates &amp; instant recalculation
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-6">
+        <div class="bt-planner-panel">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+              <h2 class="h4 mb-0">Trip Cost Estimator</h2>
+              <small class="text-muted">All estimates use stored reference tariffs</small>
+            </div>
+            <span class="bt-badge-ref">Rule-Based Engine</span>
+          </div>
+
+          <div id="plannerClientErrors" class="alert alert-danger small d-none" role="alert"></div>
+
+          <form id="tripPlannerForm" method="post" action="{{ url_for('main.plan_trip') }}" novalidate>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label for="sourceInput" class="form-label">Source City</label>
+                <input type="text" class="form-control" id="sourceInput" name="source" list="sourcesList"
+                       placeholder="e.g., Hyderabad" value="{{ form_data.get('source', 'Hyderabad') }}" required>
+                <datalist id="sourcesList">
+                  {% for s in sources %}
+                  <option value="{{ s }}">
+                  {% endfor %}
+                </datalist>
+              </div>
+              <div class="col-md-6">
+                <label for="destinationInput" class="form-label">Destination City</label>
+                <input type="text" class="form-control" id="destinationInput" name="destination" list="destinationsList"
+                       placeholder="e.g., Goa" value="{{ form_data.get('destination', 'Goa') }}" required>
+                <datalist id="destinationsList">
+                  {% for d in route_destinations %}
+                  <option value="{{ d }}">
+                  {% endfor %}
+                </datalist>
+              </div>
+
+              <div class="col-md-4">
+                <label for="peopleInput" class="form-label">Travellers</label>
+                <input type="number" class="form-control tabular-nums" id="peopleInput" name="number_of_people"
+                       min="1" max="30" step="1" value="{{ form_data.get('number_of_people', 4) }}" required>
+              </div>
+              <div class="col-md-4">
+                <label for="daysInput" class="form-label">Duration (Days)</label>
+                <input type="number" class="form-control tabular-nums" id="daysInput" name="number_of_days"
+                       min="1" max="30" step="1" value="{{ form_data.get('number_of_days', 3) }}" required>
+              </div>
+              <div class="col-md-4">
+                <label for="budgetInput" class="form-label">Total Budget (INR)</label>
+                <input type="number" class="form-control tabular-nums" id="budgetInput" name="budget"
+                       min="1" step="1" value="{{ form_data.get('budget', 30000) }}" required>
+              </div>
+
+              <div class="col-12">
+                <label for="transportTypeInput" class="form-label">Preferred Intercity Transport (Optional)</label>
+                <select class="form-select" id="transportTypeInput" name="transport_type">
+                  <option value="">Auto-select default option</option>
+                  <option value="Train" {% if form_data.get('transport_type') == 'Train' %}selected{% endif %}>Train (per-person fare)</option>
+                  <option value="Bus" {% if form_data.get('transport_type') == 'Bus' %}selected{% endif %}>Bus (per-person fare)</option>
+                  <option value="Car" {% if form_data.get('transport_type') == 'Car' %}selected{% endif %}>Car (stored vehicle rate)</option>
+                </select>
+              </div>
+
+              <div class="col-12 pt-1">
+                <button type="submit" class="btn btn-forest w-100 py-2">
+                  Generate Budget-Friendly Trip Plan
+                </button>
+              </div>
+            </div>
+          </form>
+
+          {% if routes_summary %}
+          <div class="mt-3 pt-3 border-top">
+            <div class="small text-muted mb-2">Available sample corridors in database:</div>
+            <div class="d-flex flex-wrap gap-1">
+              {% for r in routes_summary[:8] %}
+              <button type="button" class="btn btn-sm btn-light border text-nowrap py-0 px-2 small js-route-fill"
+                      onclick="document.getElementById('sourceInput').value='{{ r.source }}';document.getElementById('destinationInput').value='{{ r.destination }}';">
+                {{ r.source }} → {{ r.destination }}
+              </button>
+              {% endfor %}
+            </div>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="py-5">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-end mb-4 gap-2">
+      <div>
+        <div class="bt-eyebrow">Curated Indian Destinations</div>
+        <h2 class="h2 mb-0">Popular Destinations</h2>
+      </div>
+      <span class="small text-muted">Click any destination to pre-fill the trip estimator</span>
+    </div>
+
+    <div class="row g-4">
+      {% for dest in destinations %}
+      <div class="col-md-6 col-lg-4">
+        <article class="bt-dest-card">
+          <div class="bt-dest-thumb">
+            <img src="{{ dest.image }}" alt="{{ dest.destination_name }}{% if dest.state|lower != dest.destination_name|lower %}, {{ dest.state }}{% endif %}, India" loading="lazy" decoding="async">
+          </div>
+          <div class="p-3 d-flex flex-column flex-grow-1">
+            <div class="d-flex justify-content-between align-items-baseline mb-1">
+              <h3 class="h5 mb-0">{{ dest.destination_name }}</h3>
+              <span class="small text-muted">{{ dest.state }}</span>
+            </div>
+            <p class="small text-secondary mb-3 flex-grow-1">{{ dest.description }}</p>
+            <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+              <span class="small text-muted">Best: {{ dest.best_time_to_visit }}</span>
+              <button type="button" class="btn btn-sm btn-outline-forest" data-pick-destination="{{ dest.destination_name }}">
+                Plan {{ dest.destination_name }}
+              </button>
+            </div>
+          </div>
+        </article>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="py-5 border-top" style="background-color: var(--bt-paper);">
+  <div class="container">
+    <div class="mb-4">
+      <div class="bt-eyebrow">Transparent Methodology</div>
+      <h2 class="h2 mb-1">How TripLedger Works</h2>
+      <p class="text-secondary small mb-0">Deterministic database queries and clear arithmetic—no black-box pricing or AI guesswork.</p>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-md-6 col-lg-3">
+        <div class="bt-card-flat p-4 h-100">
+          <div class="bt-step-num mb-2">01</div>
+          <h3 class="h5">Enter Trip Parameters</h3>
+          <p class="small text-secondary mb-0">Specify origin, destination, traveller count, trip days, and your total spending limit in INR.</p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-3">
+        <div class="bt-card-flat p-4 h-100">
+          <div class="bt-step-num mb-2">02</div>
+          <h3 class="h5">Three Curated Defaults</h3>
+          <p class="small text-secondary mb-0">MySQL queries rank hotels, restaurants, and attractions by priority, rating, and reference price.</p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-3">
+        <div class="bt-card-flat p-4 h-100">
+          <div class="bt-step-num mb-2">03</div>
+          <h3 class="h5">Group Cost Engine</h3>
+          <p class="small text-secondary mb-0">Computes train/bus/car fares, room count via ceiling division, daily food, entry fees, local travel, and misc.</p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-3">
+        <div class="bt-card-flat p-4 h-100">
+          <div class="bt-step-num mb-2">04</div>
+          <h3 class="h5">Swap &amp; Recalculate</h3>
+          <p class="small text-secondary mb-0">Over budget? Compare cheaper stored alternatives, swap selections from full lists, and verify on the map.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
