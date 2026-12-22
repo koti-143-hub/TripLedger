@@ -178,7 +178,7 @@ Because Vercel functions are serverless and do not host a local MySQL daemon, yo
 
 1. Provision a cloud MySQL 8.0 database and import `database/budgettrip.sql`.
 2. Push this repository to GitHub (`.gitignore` and `.vercelignore` automatically exclude `.env`, `.venv`, and local caches).
-3. Import the GitHub repository in the **Vercel Dashboard** (`vercel.json` and `api/index.py` route all traffic to Flask).
+3. Import the GitHub repository in the **Vercel Dashboard** (`vercel.json` routes all requests directly to `app.py` with static asset support).
 4. Add these **Environment Variables** in **Vercel → Project Settings → Environment Variables**:
    - `FLASK_ENV=production`
    - `FLASK_DEBUG=0`

@@ -13,8 +13,15 @@ from routes.auth import auth_bp
 from routes.admin import admin_bp
 
 
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+
 def create_app(test_config: dict | None = None) -> Flask:
-    app = Flask(__name__)
+    app = Flask(
+        __name__,
+        static_folder=os.path.join(BASE_DIR, "static"),
+        template_folder=os.path.join(BASE_DIR, "templates"),
+    )
     app.config.from_object(Config)
     app.config["DEBUG"] = _as_bool(os.environ.get("FLASK_DEBUG"), default=False)
     if test_config:
