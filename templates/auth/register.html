@@ -1,47 +1,83 @@
 {% extends "base.html" %}
-{% block title %}Register — TripLedger{% endblock %}
+{% block title %}Register — Tripora{% endblock %}
 
 {% block content %}
 <section class="py-5">
   <div class="container">
     <div class="row justify-content-center">
-      <div class="col-md-7 col-lg-6">
-        <div class="bt-card p-4 p-md-5">
-          <div class="bt-eyebrow mb-1">Create Account</div>
-          <h1 class="h3 mb-3">Register for TripLedger</h1>
-          <p class="small text-secondary mb-4">Save personalized trip estimates, compare budgets, and revisit itineraries anytime.</p>
-
-          <form method="post" action="{{ url_for('auth.register') }}">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <div class="row g-3">
-              <div class="col-12">
-                <label for="regName" class="form-label">Full Name</label>
-                <input type="text" class="form-control" id="regName" name="name" value="{{ form_data.get('name', '') }}" required>
+      <div class="col-lg-10 col-xl-9">
+        <div class="bt-auth-shell">
+          <div class="row g-0">
+            <div class="col-md-5 bt-auth-aside">
+              <div>
+                <div class="bt-auth-aside-img">
+                  <img src="{{ url_for('static', filename='images/dest-pondicherry.jpg') }}?v=20261223" alt="Coastal sunrise promenade in Pondicherry">
+                </div>
+                <div class="p-4">
+                  <div class="bt-eyebrow mb-2" style="color:#e6c79c;">Start Your Travel Ledger</div>
+                  <h2 class="h4 text-white mb-2">Compare budgets before you commit.</h2>
+                  <p class="small mb-3" style="color:#dce6df;">
+                    Create a free traveller profile to save estimates across destinations and test stay or transit combinations.
+                  </p>
+                  <ul class="list-unstyled small mb-0" style="color:#dce6df;">
+                    <li class="mb-2 d-flex align-items-center gap-2">
+                      <svg class="bt-icon-inline" viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+                      <span>Save multiple route budgets in INR</span>
+                    </li>
+                    <li class="mb-2 d-flex align-items-center gap-2">
+                      <svg class="bt-icon-inline" viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+                      <span>Print clean itineraries anytime</span>
+                    </li>
+                    <li class="d-flex align-items-center gap-2">
+                      <svg class="bt-icon-inline" viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+                      <span>Private account-isolated trip history</span>
+                    </li>
+                  </ul>
+                </div>
               </div>
-              <div class="col-md-6">
-                <label for="regEmail" class="form-label">Email Address</label>
-                <input type="email" class="form-control" id="regEmail" name="email" value="{{ form_data.get('email', '') }}" required>
-              </div>
-              <div class="col-md-6">
-                <label for="regPhone" class="form-label">Phone Number</label>
-                <input type="text" class="form-control" id="regPhone" name="phone" value="{{ form_data.get('phone', '') }}" required>
-              </div>
-              <div class="col-md-6">
-                <label for="regPassword" class="form-label">Password (min 6 chars)</label>
-                <input type="password" class="form-control" id="regPassword" name="password" minlength="6" required>
-              </div>
-              <div class="col-md-6">
-                <label for="regConfirm" class="form-label">Confirm Password</label>
-                <input type="password" class="form-control" id="regConfirm" name="confirm_password" minlength="6" required>
-              </div>
-              <div class="col-12 pt-2">
-                <button type="submit" class="btn btn-forest w-100 py-2">Create Account</button>
+              <div class="px-4 py-3 border-top small" style="border-color: rgba(250,247,242,0.16) !important; color:#b8cabf;">
+                No live card details or booking fees required
               </div>
             </div>
-          </form>
 
-          <div class="mt-4 pt-3 border-top text-center small text-secondary">
-            Already registered? <a href="{{ url_for('auth.login') }}" class="fw-semibold">Log in here</a>
+            <div class="col-md-7 p-4 p-lg-5 d-flex flex-column justify-content-center">
+              <div class="bt-eyebrow mb-1">Create Account</div>
+              <h1 class="h3 mb-2">Register for Tripora</h1>
+              <p class="small text-secondary mb-4">Save personalized trip estimates, compare budgets, and revisit itineraries anytime.</p>
+
+              <form method="post" action="{{ url_for('auth.register') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="row g-3">
+                  <div class="col-12">
+                    <label for="regName" class="form-label">Full Name</label>
+                    <input type="text" class="form-control" id="regName" name="name" value="{{ form_data.get('name', '') }}" required>
+                  </div>
+                  <div class="col-sm-6">
+                    <label for="regEmail" class="form-label">Email Address</label>
+                    <input type="email" class="form-control" id="regEmail" name="email" value="{{ form_data.get('email', '') }}" required>
+                  </div>
+                  <div class="col-sm-6">
+                    <label for="regPhone" class="form-label">Phone Number</label>
+                    <input type="text" class="form-control" id="regPhone" name="phone" value="{{ form_data.get('phone', '') }}" required>
+                  </div>
+                  <div class="col-sm-6">
+                    <label for="regPassword" class="form-label">Password (min 6 chars)</label>
+                    <input type="password" class="form-control" id="regPassword" name="password" minlength="6" required>
+                  </div>
+                  <div class="col-sm-6">
+                    <label for="regConfirm" class="form-label">Confirm Password</label>
+                    <input type="password" class="form-control" id="regConfirm" name="confirm_password" minlength="6" required>
+                  </div>
+                  <div class="col-12 pt-2">
+                    <button type="submit" class="btn btn-forest w-100 py-2">Create Account</button>
+                  </div>
+                </div>
+              </form>
+
+              <div class="mt-4 pt-3 border-top text-center small text-secondary">
+                Already registered? <a href="{{ url_for('auth.login') }}" class="fw-semibold">Log in here</a>
+              </div>
+            </div>
           </div>
         </div>
       </div>

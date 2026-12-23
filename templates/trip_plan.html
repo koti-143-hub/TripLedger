@@ -1,20 +1,27 @@
 {% extends "base.html" %}
-{% block title %}Trip Plan: {{ route.source }} to {{ destination.destination_name }} — TripLedger{% endblock %}
+{% block title %}Trip Plan: {{ route.source }} to {{ destination.destination_name }} — Tripora{% endblock %}
 
 {% block content %}
 <section class="py-4 border-bottom" style="background-color: var(--bt-paper);">
   <div class="container">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
-      <div>
-        <div class="bt-eyebrow mb-1">
-          {% if saved_trip %}Saved Trip #{{ saved_trip.trip_id }}{% else %}Consolidated Trip Summary{% endif %}
+      <div class="d-flex align-items-center gap-3">
+        <div class="bt-header-thumb d-none d-sm-block no-print">
+          <img src="{{ destination.image }}?v=20261223" alt="{{ destination.destination_name }}">
         </div>
-        <h1 class="h2 mb-1">{{ route.source }} → {{ destination.destination_name }}{% if destination.state|lower != destination.destination_name|lower %}, {{ destination.state }}{% endif %}</h1>
-        <p class="small text-secondary mb-0">
-          {{ plan.number_of_people }} Traveller(s) · {{ plan.number_of_days }} Day(s) / {{ breakdown.hotel_nights }} Night(s) · Target Budget {{ breakdown.budget|inr }}
-        </p>
+        <div>
+          <div class="bt-eyebrow mb-1">
+            {% if saved_trip %}Saved Trip #{{ saved_trip.trip_id }}{% else %}Consolidated Trip Summary{% endif %}
+          </div>
+          <h1 class="h2 mb-2">{{ route.source }} → {{ destination.destination_name }}{% if destination.state|lower != destination.destination_name|lower %}, {{ destination.state }}{% endif %}</h1>
+          <div class="d-flex flex-wrap gap-2">
+            <span class="bt-spec-chip">{{ plan.number_of_people }} Traveller(s)</span>
+            <span class="bt-spec-chip">{{ plan.number_of_days }} Day(s) / {{ breakdown.hotel_nights }} Night(s)</span>
+            <span class="bt-spec-chip tabular-nums">Target Budget: {{ breakdown.budget|inr }}</span>
+          </div>
+        </div>
       </div>
-      <div class="d-flex gap-2 no-print">
+      <div class="d-flex flex-wrap gap-2 no-print">
         {% if saved_trip %}
         <form method="post" action="{{ url_for('auth.load_saved_trip', trip_id=saved_trip.trip_id) }}" class="m-0">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -35,45 +42,48 @@
     <div class="row g-4">
       <div class="col-lg-7">
         <div class="bt-card p-4 mb-4">
-          <h2 class="h4 mb-3">Selected Components</h2>
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <h2 class="h4 mb-0">Selected Components</h2>
+            <span class="bt-badge-ref">5 Selections</span>
+          </div>
           <div class="row g-3 small">
             <div class="col-md-6">
-              <div class="p-3 border rounded h-100">
+              <div class="p-3 border rounded h-100 d-flex flex-column" style="background-color: var(--bt-ivory);">
                 <div class="bt-eyebrow mb-1">Intercity Transport</div>
                 <div class="fw-bold">{{ selected_transport.transport_type }} — {{ selected_transport.operator_name }}</div>
-                <div class="text-muted">{{ selected_transport.departure }} → {{ selected_transport.arrival }} ({{ selected_transport.duration }})</div>
-                <div class="mt-2 fw-semibold tabular-nums">{{ breakdown.transport_cost|inr }}</div>
+                <div class="text-muted mb-2 flex-grow-1">{{ selected_transport.departure }} → {{ selected_transport.arrival }} ({{ selected_transport.duration }})</div>
+                <div class="pt-2 border-top fw-bold tabular-nums">{{ breakdown.transport_cost|inr }}</div>
               </div>
             </div>
             <div class="col-md-6">
-              <div class="p-3 border rounded h-100">
+              <div class="p-3 border rounded h-100 d-flex flex-column" style="background-color: var(--bt-ivory);">
                 <div class="bt-eyebrow mb-1">Accommodation</div>
                 <div class="fw-bold">{{ selected_hotel.hotel_name }}</div>
-                <div class="text-muted">{{ selected_hotel.category }} · {{ breakdown.hotel_rooms }} room(s) × {{ breakdown.hotel_nights }} night(s)</div>
-                <div class="mt-2 fw-semibold tabular-nums">{{ breakdown.hotel_cost|inr }}</div>
+                <div class="text-muted mb-2 flex-grow-1">{{ selected_hotel.category }} · {{ breakdown.hotel_rooms }} room(s) × {{ breakdown.hotel_nights }} night(s)</div>
+                <div class="pt-2 border-top fw-bold tabular-nums">{{ breakdown.hotel_cost|inr }}</div>
               </div>
             </div>
             <div class="col-md-6">
-              <div class="p-3 border rounded h-100">
+              <div class="p-3 border rounded h-100 d-flex flex-column" style="background-color: var(--bt-ivory);">
                 <div class="bt-eyebrow mb-1">Dining Plan</div>
                 <div class="fw-bold">{{ selected_restaurant.restaurant_name }}</div>
-                <div class="text-muted">{{ selected_restaurant.cuisine }} · {{ selected_restaurant.price_per_person|inr }}/person/day</div>
-                <div class="mt-2 fw-semibold tabular-nums">{{ breakdown.food_cost|inr }}</div>
+                <div class="text-muted mb-2 flex-grow-1">{{ selected_restaurant.cuisine }} · {{ selected_restaurant.price_per_person|inr }}/person/day</div>
+                <div class="pt-2 border-top fw-bold tabular-nums">{{ breakdown.food_cost|inr }}</div>
               </div>
             </div>
             <div class="col-md-6">
-              <div class="p-3 border rounded h-100">
+              <div class="p-3 border rounded h-100 d-flex flex-column" style="background-color: var(--bt-ivory);">
                 <div class="bt-eyebrow mb-1">Local Transport</div>
                 <div class="fw-bold">{{ selected_local.transport_type }}</div>
-                <div class="text-muted">Base {{ selected_local.minimum_fare|inr }} + {{ selected_local.per_km_charge|inr }}/km</div>
-                <div class="mt-2 fw-semibold tabular-nums">{{ breakdown.local_transport_cost|inr }}</div>
+                <div class="text-muted mb-2 flex-grow-1">Base {{ selected_local.minimum_fare|inr }} + {{ selected_local.per_km_charge|inr }}/km</div>
+                <div class="pt-2 border-top fw-bold tabular-nums">{{ breakdown.local_transport_cost|inr }}</div>
               </div>
             </div>
             <div class="col-12">
-              <div class="p-3 border rounded">
+              <div class="p-3 border rounded" style="background-color: var(--bt-ivory);">
                 <div class="d-flex justify-content-between align-items-baseline mb-1">
                   <div class="bt-eyebrow">Tourist Attractions ({{ selected_places|length }})</div>
-                  <div class="fw-semibold tabular-nums">{{ breakdown.place_cost|inr }}</div>
+                  <div class="fw-bold tabular-nums">{{ breakdown.place_cost|inr }}</div>
                 </div>
                 <div class="text-muted">
                   {% for p in selected_places %}{{ p.place_name }} ({% if p.entry_fee == 0 %}Free{% else %}{{ p.entry_fee|inr }}/person{% endif %}){% if not loop.last %} · {% endif %}{% endfor %}
@@ -84,16 +94,23 @@
         </div>
 
         <div class="bt-card p-4 mb-4">
-          <h2 class="h4 mb-3">Day-Wise Itinerary</h2>
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <h2 class="h4 mb-0">Day-Wise Itinerary</h2>
+            <span class="bt-badge-ref">{{ plan.number_of_days }} Day Schedule</span>
+          </div>
           {% for day in itinerary %}
-          <div class="bt-itinerary-day mb-4">
-            <div class="bt-eyebrow">Day {{ day.day }}</div>
-            <h3 class="h6 fw-bold mb-2">{{ day.title }}</h3>
-            <ul class="small text-secondary ps-3 mb-0">
-              {% for act in day.activities %}
-              <li class="mb-1">{{ act }}</li>
-              {% endfor %}
-            </ul>
+          <div class="bt-itinerary-day mb-3">
+            <div class="bt-day-card">
+              <div class="d-flex align-items-center gap-2 mb-2">
+                <span class="badge text-bg-dark">Day {{ day.day }}</span>
+                <h3 class="h6 fw-bold mb-0">{{ day.title }}</h3>
+              </div>
+              <ul class="small text-secondary ps-3 mb-0">
+                {% for act in day.activities %}
+                <li class="mb-1">{{ act }}</li>
+                {% endfor %}
+              </ul>
+            </div>
           </div>
           {% endfor %}
         </div>
@@ -127,7 +144,7 @@
                   <div>Total Estimated Cost</div>
                   <small class="fw-normal text-muted tabular-nums">Per traveller: {{ breakdown.per_person_cost|inr }}</small>
                 </td>
-                <td class="text-end tabular-nums">{{ breakdown.total_cost|inr }}</td>
+                <td class="text-end tabular-nums text-success fs-5">{{ breakdown.total_cost|inr }}</td>
               </tr>
             </tbody>
           </table>
@@ -148,7 +165,7 @@
 <script>
   window.BUDGETTRIP_MAP_DATA = {{ map_payload|tojson }};
 </script>
-<script src="{{ url_for('static', filename='js/map.js') }}"></script>
+<script src="{{ url_for('static', filename='js/map.js', v='20261223c') }}"></script>
 {% if google_maps_api_key %}
 <script async defer src="https://maps.googleapis.com/maps/api/js?key={{ google_maps_api_key }}&callback=initBudgetTripMap"></script>
 {% endif %}

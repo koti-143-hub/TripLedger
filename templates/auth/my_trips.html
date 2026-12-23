@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}My Saved Trips — TripLedger{% endblock %}
+{% block title %}My Saved Trips — Tripora{% endblock %}
 
 {% block content %}
 <section class="py-4 border-bottom" style="background-color: var(--bt-paper);">
@@ -7,7 +7,8 @@
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
       <div>
         <div class="bt-eyebrow mb-1">Personal Travel Archive</div>
-        <h1 class="h2 mb-0">My Saved Trips</h1>
+        <h1 class="h2 mb-1">My Saved Trips</h1>
+        <p class="small text-secondary mb-0">Reopen, modify selections, or export printable itineraries from your saved plans.</p>
       </div>
       <a href="{{ url_for('main.index') }}" class="btn btn-forest btn-sm">+ Plan Another Trip</a>
     </div>
@@ -17,6 +18,28 @@
 <section class="py-4">
   <div class="container">
     {% if trips %}
+    {% set affordable_trips = trips | selectattr('trip_status', 'equalto', 'Affordable') | list %}
+    <div class="row g-3 mb-4">
+      <div class="col-sm-4">
+        <div class="bt-card-flat p-3">
+          <div class="small text-muted">Total Saved Plans</div>
+          <div class="h4 mb-0 fw-bold font-serif tabular-nums">{{ trips|length }}</div>
+        </div>
+      </div>
+      <div class="col-sm-4">
+        <div class="bt-card-flat p-3">
+          <div class="small text-muted">Within Budget</div>
+          <div class="h4 mb-0 fw-bold font-serif text-success tabular-nums">{{ affordable_trips|length }}</div>
+        </div>
+      </div>
+      <div class="col-sm-4">
+        <div class="bt-card-flat p-3">
+          <div class="small text-muted">Latest Corridor</div>
+          <div class="h5 mb-0 fw-bold text-truncate">{{ trips[0].source }} → {{ trips[0].destination }}</div>
+        </div>
+      </div>
+    </div>
+
     <div class="row g-4">
       {% for t in trips %}
       <div class="col-md-6 col-lg-4">
@@ -25,39 +48,39 @@
             <span class="{% if t.trip_status == 'Affordable' %}bt-badge-affordable{% else %}bt-badge-over{% endif %}">
               {{ t.trip_status }}
             </span>
-            <small class="text-muted">Trip #{{ t.trip_id }}</small>
+            <small class="text-muted tabular-nums">Trip #{{ t.trip_id }}</small>
           </div>
-          <h2 class="h5 mb-1">{{ t.source }} → {{ t.destination }}</h2>
+          <h2 class="h5 mb-1 bt-card-title">{{ t.source }} → {{ t.destination }}</h2>
           <p class="small text-muted mb-3">
             {{ t.number_of_people }} Traveller(s) · {{ t.number_of_days }} Day(s)
           </p>
 
-          <div class="small text-secondary mb-3 flex-grow-1">
-            <div><strong>Transport:</strong> {{ t.transport_type or '—' }} ({{ t.operator_name or 'N/A' }})</div>
-            <div><strong>Hotel:</strong> {{ t.hotel_name or 'N/A' }}</div>
+          <div class="small text-secondary mb-3 flex-grow-1 p-2 rounded border" style="background-color: var(--bt-ivory);">
+            <div class="mb-1"><strong>Transport:</strong> {{ t.transport_type or '—' }} ({{ t.operator_name or 'N/A' }})</div>
+            <div class="mb-1"><strong>Hotel:</strong> {{ t.hotel_name or 'N/A' }}</div>
             <div><strong>Dining:</strong> {{ t.restaurant_name or 'N/A' }}</div>
           </div>
 
-          <div class="pt-3 border-top mb-3">
+          <div class="pt-3 border-top mb-3 mt-auto">
             <div class="d-flex justify-content-between small">
               <span class="text-muted">Target Budget</span>
               <span class="tabular-nums">{{ t.budget|inr }}</span>
             </div>
             <div class="d-flex justify-content-between fw-bold">
               <span>Estimated Total</span>
-              <span class="tabular-nums">{{ t.total_cost|inr }}</span>
+              <span class="tabular-nums text-success">{{ t.total_cost|inr }}</span>
             </div>
           </div>
 
-          <div class="d-flex gap-2">
-            <a href="{{ url_for('auth.view_saved_trip', trip_id=t.trip_id) }}" class="btn btn-sm btn-outline-forest flex-grow-1">View</a>
+          <div class="d-flex gap-2 align-items-stretch">
+            <a href="{{ url_for('auth.view_saved_trip', trip_id=t.trip_id) }}" class="btn btn-sm btn-outline-forest flex-grow-1 d-inline-flex align-items-center justify-content-center">View</a>
             <form method="post" action="{{ url_for('auth.load_saved_trip', trip_id=t.trip_id) }}" class="m-0">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <button type="submit" class="btn btn-sm btn-forest">Edit</button>
+              <button type="submit" class="btn btn-sm btn-forest h-100">Edit</button>
             </form>
             <form method="post" action="{{ url_for('auth.delete_trip', trip_id=t.trip_id) }}" class="m-0" onsubmit="return confirm('Delete this saved trip?');">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+              <button type="submit" class="btn btn-sm btn-outline-danger h-100">Delete</button>
             </form>
           </div>
         </div>
@@ -66,6 +89,9 @@
     </div>
     {% else %}
     <div class="bt-card p-5 text-center">
+      <div class="d-inline-flex align-items-center justify-content-center mb-3 rounded-circle" style="width:52px;height:52px;background-color:var(--bt-forest-tint);color:var(--bt-forest);">
+        <svg class="bt-icon-inline" style="width:24px;height:24px;" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+      </div>
       <h2 class="h4 mb-2">No Saved Trips Yet</h2>
       <p class="text-secondary mb-4">Generate a budget-friendly trip estimate and click "Save Trip" to store it in your account.</p>
       <a href="{{ url_for('main.index') }}" class="btn btn-forest">Start Planning a Trip</a>

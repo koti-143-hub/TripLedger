@@ -1,189 +1,450 @@
 {% extends "base.html" %}
-{% block title %}TripLedger — Plan Your Next Trip Without Overspending{% endblock %}
+{% block title %}Tripora — Plan · Explore · Travel{% endblock %}
 
 {% block content %}
-<section class="bt-hero" id="plannerFormSection">
-  <div class="container">
-    <div class="row align-items-center g-4 g-lg-5">
-      <div class="col-lg-6">
-        <div class="bt-eyebrow mb-2">Deterministic Cost Estimation · Reference Dataset</div>
-        <h1 class="display-5 fw-bold mb-3">Plan your next trip without overspending.</h1>
-        <p class="lead text-secondary mb-4" style="font-size:1.05rem;">
-          Know what your trip costs before you pack. Enter your origin, destination, travellers, duration, and total budget in INR—TripLedger computes transport, room-adjusted stays, daily meals, entry fees, and local travel transparently from curated reference records.
-        </p>
+<div class="bt-workspace-shell">
+  <!-- Desktop Left Sidebar Rail (Wayline-style Workspace Navigation) -->
+  <aside class="bt-sidebar-rail d-none d-xl-flex" aria-label="Workspace shortcuts">
+    <div>
+      <div class="small text-uppercase fw-semibold mb-3 px-2" style="letter-spacing:0.09em; color:#9ec1ad; font-size:0.7rem;">Workspace</div>
+      <nav>
+        <a href="#plannerFormSection" class="bt-rail-link is-active">
+          <svg class="bt-icon-inline" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <span>Plan trip</span>
+        </a>
+        <a href="#popularDestinations" class="bt-rail-link">
+          <svg class="bt-icon-inline" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          <span>Popular places</span>
+        </a>
+        <a href="#howItWorks" class="bt-rail-link">
+          <svg class="bt-icon-inline" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+          <span>How it works</span>
+        </a>
+        {% if has_active_plan %}
+        <a href="{{ url_for('main.results') }}" class="bt-rail-link">
+          <svg class="bt-icon-inline" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+          <span>Trip dashboard</span>
+        </a>
+        {% endif %}
+        {% if current_user %}
+        <a href="{{ url_for('auth.my_trips') }}" class="bt-rail-link">
+          <svg class="bt-icon-inline" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+          <span>Saved trips</span>
+        </a>
+        {% endif %}
+      </nav>
+    </div>
 
-        <div class="bt-hero-media">
-          <img src="{{ url_for('static', filename='images/hero-india.jpg') }}" alt="Coastal fort and palm headland in India at golden hour" fetchpriority="high" decoding="async">
-          <div class="bt-hero-caption">
-            <strong>Curated Indian Routes</strong> · Transparent INR estimates &amp; instant recalculation
+    <div class="bt-rail-footer-card">
+      <div class="fw-semibold text-white mb-1">Deterministic INR Engine</div>
+      <div>{{ destinations|length }} Destinations · {{ routes_summary|length }} Corridors · {{ sources|length }} Hubs</div>
+    </div>
+  </aside>
+
+  <!-- Main Workspace Area -->
+  <div class="min-w-0">
+    <!-- Scenic Banner Header -->
+    <section class="bt-banner-hero" id="plannerFormSection">
+      <div class="container-xxl px-3 px-md-4">
+        <div class="row align-items-center g-4">
+          <div class="col-lg-8">
+            <div class="bt-eyebrow mb-2 d-inline-flex align-items-center gap-2">
+              <svg class="bt-icon-inline" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+              <span>Plan · Explore · Travel · Reference Dataset</span>
+            </div>
+            <h1 class="bt-hero-title mb-2">Every journey deserves a beautiful beginning, not a bigger budget.</h1>
+            <p class="bt-hero-lead mb-0">
+              Discover destinations, plan your experiences and make every rupee count. With Tripora, turn your travel dreams into thoughtfully planned journeys without compromising your budget.
+            </p>
+          </div>
+          <div class="col-lg-4 d-none d-lg-block">
+            <div class="bt-banner-thumb">
+              <img src="{{ url_for('static', filename='images/hero-india.jpg') }}"
+                   width="960" height="540"
+                   alt="Palm-lined sandy bay and rocky laterite shoreline along India's Konkan coast"
+                   fetchpriority="high" decoding="async">
+            </div>
           </div>
         </div>
       </div>
+    </section>
 
-      <div class="col-lg-6">
-        <div class="bt-planner-panel">
-          <div class="d-flex justify-content-between align-items-center mb-3">
-            <div>
-              <h2 class="h4 mb-0">Trip Cost Estimator</h2>
-              <small class="text-muted">All estimates use stored reference tariffs</small>
-            </div>
-            <span class="bt-badge-ref">Rule-Based Engine</span>
-          </div>
+    <!-- Primary Planner Card + Right Live "Your Trip" Summary Column -->
+    <section class="py-4">
+      <div class="container-xxl px-3 px-md-4">
+        <div class="row g-4 align-items-start">
+          <!-- Left: Main Trip Cost Estimator Card -->
+          <div class="col-lg-8">
+            <div class="bt-planner-panel">
+              <!-- Mode Tabs -->
+              <div class="bt-mode-tabs">
+                <div class="d-flex align-items-center flex-wrap" role="tablist" aria-label="Trip journey type">
+                  <button type="button" class="bt-mode-tab-btn {% if not form_data.get('round_trip') %}is-active{% endif %}" data-trip-mode="0" role="tab">
+                    <svg class="bt-icon-inline" viewBox="0 0 24 24" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                    <span>One-way estimate</span>
+                  </button>
+                  <button type="button" class="bt-mode-tab-btn {% if form_data.get('round_trip') == '1' %}is-active{% endif %}" data-trip-mode="1" role="tab">
+                    <svg class="bt-icon-inline" viewBox="0 0 24 24" aria-hidden="true"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+                    <span>Round-trip (×2)</span>
+                  </button>
+                </div>
+                <span class="bt-badge-ref tabular-nums">{{ routes_summary|length }} Stored Corridors</span>
+              </div>
 
-          <div id="plannerClientErrors" class="alert alert-danger small d-none" role="alert"></div>
+              <div id="plannerClientErrors" class="alert alert-danger small d-none" role="alert"></div>
 
-          <form id="tripPlannerForm" method="post" action="{{ url_for('main.plan_trip') }}" novalidate>
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <div class="row g-3">
-              <div class="col-md-6">
-                <label for="sourceInput" class="form-label">Source City</label>
-                <input type="text" class="form-control" id="sourceInput" name="source" list="sourcesList"
-                       placeholder="e.g., Hyderabad" value="{{ form_data.get('source', 'Hyderabad') }}" required>
-                <datalist id="sourcesList">
-                  {% for s in sources %}
-                  <option value="{{ s }}">
+              <form id="tripPlannerForm" method="post" action="{{ url_for('main.plan_trip') }}" novalidate>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" id="roundTripInput" name="round_trip" value="{{ form_data.get('round_trip', '0') }}">
+
+                <!-- Route Selector Row -->
+                <div class="bt-city-grid mb-2">
+                  <div>
+                    <label for="sourceInput" class="form-label d-inline-flex align-items-center gap-1">
+                      <span class="bt-step-dot" style="width:18px;height:18px;font-size:0.65rem;">1</span>
+                      <span>From (Origin City)</span>
+                    </label>
+                    <input type="text" class="form-control" id="sourceInput" name="source" list="sourcesList"
+                           placeholder="e.g., Hyderabad" value="{{ form_data.get('source', 'Hyderabad') }}" autocomplete="off" required>
+                    <datalist id="sourcesList">
+                      {% for s in sources %}
+                      <option value="{{ s }}">
+                      {% endfor %}
+                    </datalist>
+                  </div>
+
+                  <div class="bt-city-swap-cell">
+                    <button type="button" class="bt-swap-btn" id="swapCitiesBtn" title="Swap source and destination" aria-label="Swap source and destination cities">
+                      <svg class="bt-icon-inline" viewBox="0 0 24 24" aria-hidden="true"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+                      <span class="bt-swap-btn-label">Swap cities</span>
+                    </button>
+                  </div>
+
+                  <div>
+                    <label for="destinationInput" class="form-label d-inline-flex align-items-center gap-1">
+                      <span class="bt-step-dot is-hollow" style="width:18px;height:18px;font-size:0.65rem;">2</span>
+                      <span>To (Destination)</span>
+                    </label>
+                    <input type="text" class="form-control" id="destinationInput" name="destination" list="destinationsList"
+                           placeholder="e.g., Goa" value="{{ form_data.get('destination', 'Goa') }}" autocomplete="off" required>
+                    <datalist id="destinationsList">
+                      {% for d in route_destinations %}
+                      <option value="{{ d }}">
+                      {% endfor %}
+                    </datalist>
+                  </div>
+                </div>
+
+                <div id="routeMatchHint" class="small mb-3 text-muted" aria-live="polite"></div>
+
+                <!-- Travellers, Days, Budget, Transport & Primary CTA -->
+                <div class="bt-metrics-grid mb-3">
+                  <div>
+                    <label for="peopleInput" class="form-label text-nowrap">Travellers</label>
+                    <input type="number" class="form-control tabular-nums" id="peopleInput" name="number_of_people"
+                           min="1" max="30" step="1" value="{{ form_data.get('number_of_people', 4) }}" required>
+                  </div>
+                  <div>
+                    <label for="daysInput" class="form-label text-nowrap">Days</label>
+                    <input type="number" class="form-control tabular-nums" id="daysInput" name="number_of_days"
+                           min="1" max="30" step="1" value="{{ form_data.get('number_of_days', 3) }}" required>
+                  </div>
+                  <div class="bt-metrics-budget">
+                    <label for="budgetInput" class="form-label text-nowrap">Budget (INR)</label>
+                    <div class="input-group">
+                      <span class="input-group-text fw-semibold">₹</span>
+                      <input type="number" class="form-control tabular-nums" id="budgetInput" name="budget"
+                             min="1" step="1" value="{{ form_data.get('budget', 30000) }}" required>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                  <div class="d-flex flex-wrap align-items-center gap-2">
+                    <span class="small text-muted">Quick budget:</span>
+                    {% set cur_budget = form_data.get('budget', 30000)|int %}
+                    {% for preset in [15000, 25000, 35000, 50000] %}
+                    <button type="button" class="bt-preset-chip tabular-nums {% if cur_budget == preset %}is-active{% endif %}" data-budget-preset="{{ preset }}">
+                      ₹{{ "{:,}".format(preset) }}
+                    </button>
+                    {% endfor %}
+                  </div>
+                </div>
+
+                <div class="row g-2 align-items-end">
+                  <div class="col-md-5">
+                    <label for="transportTypeInput" class="form-label">Preferred Transport</label>
+                    <select class="form-select" id="transportTypeInput" name="transport_type">
+                      <option value="">Auto-select default</option>
+                      <option value="Train" {% if form_data.get('transport_type') == 'Train' %}selected{% endif %}>Train (per-person fare)</option>
+                      <option value="Bus" {% if form_data.get('transport_type') == 'Bus' %}selected{% endif %}>Bus (per-person fare)</option>
+                      <option value="Car" {% if form_data.get('transport_type') == 'Car' %}selected{% endif %}>Car (vehicle rate)</option>
+                    </select>
+                  </div>
+                  <div class="col-md-7">
+                    <button type="submit" class="btn btn-terracotta bt-cta-primary w-100 d-inline-flex align-items-center justify-content-center gap-2" style="min-height:42px;">
+                      <span>Plan My Budget-Friendly Trip</span>
+                      <svg class="bt-icon-inline" viewBox="0 0 24 24" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                    </button>
+                  </div>
+                </div>
+              </form>
+
+              {% if routes_summary %}
+              <div class="mt-3 pt-3 border-top">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                  <span class="small fw-semibold text-secondary">Sample corridors in database</span>
+                  <span class="small text-muted">Tap to fill route</span>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                  {% for r in routes_summary[:8] %}
+                  <button type="button" class="bt-corridor-chip text-nowrap js-route-fill"
+                          data-fill-source="{{ r.source }}"
+                          data-fill-destination="{{ r.destination }}">
+                    {{ r.source }} <span class="text-muted">→</span> {{ r.destination }}
+                  </button>
                   {% endfor %}
-                </datalist>
+                </div>
               </div>
-              <div class="col-md-6">
-                <label for="destinationInput" class="form-label">Destination City</label>
-                <input type="text" class="form-control" id="destinationInput" name="destination" list="destinationsList"
-                       placeholder="e.g., Goa" value="{{ form_data.get('destination', 'Goa') }}" required>
-                <datalist id="destinationsList">
-                  {% for d in route_destinations %}
-                  <option value="{{ d }}">
-                  {% endfor %}
-                </datalist>
-              </div>
+              {% endif %}
 
-              <div class="col-md-4">
-                <label for="peopleInput" class="form-label">Travellers</label>
-                <input type="number" class="form-control tabular-nums" id="peopleInput" name="number_of_people"
-                       min="1" max="30" step="1" value="{{ form_data.get('number_of_people', 4) }}" required>
+              <!-- 4-Column Editorial Trust Bar (Matching Reference Card Footer) -->
+              <div class="bt-trust-bar">
+                <div class="d-flex align-items-start gap-2">
+                  <svg class="bt-icon-inline text-success mt-1" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/></svg>
+                  <div>
+                    <div class="small fw-semibold">Transparent Pricing</div>
+                    <div class="text-muted" style="font-size:0.74rem;">Stored reference tariffs</div>
+                  </div>
+                </div>
+                <div class="d-flex align-items-start gap-2">
+                  <svg class="bt-icon-inline text-success mt-1" viewBox="0 0 24 24" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                  <div>
+                    <div class="small fw-semibold">Flexible Swaps</div>
+                    <div class="text-muted" style="font-size:0.74rem;">Swap stays, dining &amp; sights</div>
+                  </div>
+                </div>
+                <div class="d-flex align-items-start gap-2">
+                  <svg class="bt-icon-inline text-success mt-1" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                  <div>
+                    <div class="small fw-semibold">Deterministic Math</div>
+                    <div class="text-muted" style="font-size:0.74rem;">Clear formulas, no guesswork</div>
+                  </div>
+                </div>
+                <div class="d-flex align-items-start gap-2">
+                  <svg class="bt-icon-inline text-success mt-1" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                  <div>
+                    <div class="small fw-semibold">DB-Verified Data</div>
+                    <div class="text-muted" style="font-size:0.74rem;">{{ destinations|length }} destinations · {{ sources|length }} origins</div>
+                  </div>
+                </div>
               </div>
-              <div class="col-md-4">
-                <label for="daysInput" class="form-label">Duration (Days)</label>
-                <input type="number" class="form-control tabular-nums" id="daysInput" name="number_of_days"
-                       min="1" max="30" step="1" value="{{ form_data.get('number_of_days', 3) }}" required>
-              </div>
-              <div class="col-md-4">
-                <label for="budgetInput" class="form-label">Total Budget (INR)</label>
-                <input type="number" class="form-control tabular-nums" id="budgetInput" name="budget"
-                       min="1" step="1" value="{{ form_data.get('budget', 30000) }}" required>
-              </div>
-
-              <div class="col-12">
-                <label for="transportTypeInput" class="form-label">Preferred Intercity Transport (Optional)</label>
-                <select class="form-select" id="transportTypeInput" name="transport_type">
-                  <option value="">Auto-select default option</option>
-                  <option value="Train" {% if form_data.get('transport_type') == 'Train' %}selected{% endif %}>Train (per-person fare)</option>
-                  <option value="Bus" {% if form_data.get('transport_type') == 'Bus' %}selected{% endif %}>Bus (per-person fare)</option>
-                  <option value="Car" {% if form_data.get('transport_type') == 'Car' %}selected{% endif %}>Car (stored vehicle rate)</option>
-                </select>
-              </div>
-
-              <div class="col-12 pt-1">
-                <button type="submit" class="btn btn-forest w-100 py-2">
-                  Generate Budget-Friendly Trip Plan
-                </button>
-              </div>
-            </div>
-          </form>
-
-          {% if routes_summary %}
-          <div class="mt-3 pt-3 border-top">
-            <div class="small text-muted mb-2">Available sample corridors in database:</div>
-            <div class="d-flex flex-wrap gap-1">
-              {% for r in routes_summary[:8] %}
-              <button type="button" class="btn btn-sm btn-light border text-nowrap py-0 px-2 small js-route-fill"
-                      onclick="document.getElementById('sourceInput').value='{{ r.source }}';document.getElementById('destinationInput').value='{{ r.destination }}';">
-                {{ r.source }} → {{ r.destination }}
-              </button>
-              {% endfor %}
             </div>
           </div>
-          {% endif %}
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
 
-<section class="py-5">
-  <div class="container">
-    <div class="d-flex flex-wrap justify-content-between align-items-end mb-4 gap-2">
-      <div>
-        <div class="bt-eyebrow">Curated Indian Destinations</div>
-        <h2 class="h2 mb-0">Popular Destinations</h2>
-      </div>
-      <span class="small text-muted">Click any destination to pre-fill the trip estimator</span>
-    </div>
+          <!-- Right: Live "Your Trip" Summary Sidebar + Editorial Callouts -->
+          <div class="col-lg-4 d-flex flex-column gap-3">
+            <!-- Live Trip Preview Card -->
+            <div class="bt-trip-preview-card">
+              <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+                <div class="d-flex align-items-center gap-2">
+                  <svg class="bt-icon-inline text-success bt-icon-md" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+                  <h2 class="h5 mb-0 fw-bold">Your trip</h2>
+                </div>
+                <span class="small text-muted tabular-nums" id="summaryModePill">One-way · 3d</span>
+              </div>
 
-    <div class="row g-4">
-      {% for dest in destinations %}
-      <div class="col-md-6 col-lg-4">
-        <article class="bt-dest-card">
-          <div class="bt-dest-thumb">
-            <img src="{{ dest.image }}" alt="{{ dest.destination_name }}{% if dest.state|lower != dest.destination_name|lower %}, {{ dest.state }}{% endif %}, India" loading="lazy" decoding="async">
-          </div>
-          <div class="p-3 d-flex flex-column flex-grow-1">
-            <div class="d-flex justify-content-between align-items-baseline mb-1">
-              <h3 class="h5 mb-0">{{ dest.destination_name }}</h3>
-              <span class="small text-muted">{{ dest.state }}</span>
-            </div>
-            <p class="small text-secondary mb-3 flex-grow-1">{{ dest.description }}</p>
-            <div class="d-flex justify-content-between align-items-center pt-2 border-top">
-              <span class="small text-muted">Best: {{ dest.best_time_to_visit }}</span>
-              <button type="button" class="btn btn-sm btn-outline-forest" data-pick-destination="{{ dest.destination_name }}">
-                Plan {{ dest.destination_name }}
+              <div class="bt-preview-route-list mb-3">
+                <div class="bt-preview-stop mb-3">
+                  <span class="bt-step-dot">1</span>
+                  <div class="fw-semibold" id="summarySource">{{ form_data.get('source', 'Hyderabad') }}</div>
+                  <div class="small text-muted">Origin city</div>
+                </div>
+                <div class="bt-preview-stop">
+                  <span class="bt-step-dot is-hollow">2</span>
+                  <div class="fw-semibold" id="summaryDest">{{ form_data.get('destination', 'Goa') }}</div>
+                  <div class="small text-muted" id="summaryCorridorMeta">Reference route corridor</div>
+                </div>
+              </div>
+
+              <div class="d-flex justify-content-between align-items-center small text-secondary py-2 px-2 rounded border mb-3" style="background-color: var(--bt-ivory);">
+                <span id="summaryPeopleDays" class="tabular-nums">4 travellers · 3 days</span>
+                <span id="summaryBudgetText" class="fw-bold text-dark tabular-nums">₹30,000</span>
+              </div>
+
+              <button type="button" id="summarySubmitBtn" class="btn btn-terracotta w-100 fw-semibold d-inline-flex align-items-center justify-content-center gap-2">
+                <span>Calculate Breakdown</span>
+                <svg class="bt-icon-inline" viewBox="0 0 24 24" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
               </button>
             </div>
+
+            <!-- Mint Information Callout -->
+            <div class="bt-mint-callout d-flex align-items-start gap-2">
+              <svg class="bt-icon-inline bt-icon-md flex-shrink-0 mt-1" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              <div class="small">
+                <strong>Room &amp; group math included:</strong> Hotels auto-compute rooms via ceiling(people / capacity) and attractions multiply entry fees per traveller.
+              </div>
+            </div>
+
+            <!-- Forest Green Promo Destination Card -->
+            <a href="#popularDestinations" class="bt-promo-forest-card text-decoration-none">
+              <div class="p-3 d-flex flex-column justify-content-center">
+                <div class="text-uppercase fw-semibold mb-1" style="font-size:0.68rem; letter-spacing:0.1em; color:#b8d4c3;">Curated India</div>
+                <div class="font-serif h5 text-white mb-2">Explore destinations</div>
+                <span class="small fw-semibold d-inline-flex align-items-center gap-1" style="color:#f4bfa9;">
+                  <span>Browse autoscroll</span>
+                  <svg class="bt-icon-inline" viewBox="0 0 24 24" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                </span>
+              </div>
+              <div class="bt-promo-forest-img">
+                <img src="{{ url_for('static', filename='images/dest-pondicherry.jpg') }}?v=20261223" alt="Coastal sunrise vista in Pondicherry" loading="lazy" decoding="async">
+              </div>
+            </a>
           </div>
-        </article>
+        </div>
       </div>
-      {% endfor %}
-    </div>
-  </div>
-</section>
+    </section>
 
-<section class="py-5 border-top" style="background-color: var(--bt-paper);">
-  <div class="container">
-    <div class="mb-4">
-      <div class="bt-eyebrow">Transparent Methodology</div>
-      <h2 class="h2 mb-1">How TripLedger Works</h2>
-      <p class="text-secondary small mb-0">Deterministic database queries and clear arithmetic—no black-box pricing or AI guesswork.</p>
-    </div>
+    <!-- Popular Places: Smooth Horizontal Autoscroll Section -->
+    <section class="py-4 py-md-5 border-top" id="popularDestinations" style="background-color: var(--bt-paper);">
+      <div class="container-xxl px-3 px-md-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+          <div>
+            <div class="bt-eyebrow mb-1">Curated Indian Places</div>
+            <h2 class="h3 mb-0">Popular Destinations</h2>
+          </div>
+          <div class="d-flex align-items-center gap-2">
+            <span class="small text-muted d-none d-sm-inline me-1">Auto-scrolling · Hover or tap any card</span>
+            <button type="button" class="bt-carousel-ctrl-btn" id="carouselPrevBtn" aria-label="Scroll previous destinations" title="Previous">
+              <svg class="bt-icon-inline" viewBox="0 0 24 24" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+            <button type="button" class="bt-carousel-ctrl-btn" id="carouselPauseBtn" aria-label="Pause autoscroll" aria-pressed="false" title="Pause / Resume autoscroll">
+              <svg class="bt-icon-inline" id="carouselPauseIcon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+            </button>
+            <button type="button" class="bt-carousel-ctrl-btn" id="carouselNextBtn" aria-label="Scroll next destinations" title="Next">
+              <svg class="bt-icon-inline" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+          </div>
+        </div>
 
-    <div class="row g-4">
-      <div class="col-md-6 col-lg-3">
-        <div class="bt-card-flat p-4 h-100">
-          <div class="bt-step-num mb-2">01</div>
-          <h3 class="h5">Enter Trip Parameters</h3>
-          <p class="small text-secondary mb-0">Specify origin, destination, traveller count, trip days, and your total spending limit in INR.</p>
+        <div class="bt-autoscroll-viewport" id="popularDestViewport" aria-label="Popular destinations autoscroll carousel">
+          <div class="bt-autoscroll-track" id="popularDestTrack">
+            {% for dest in destinations %}
+            <article class="bt-auto-card">
+              <div class="bt-auto-thumb">
+                <img src="{{ dest.image }}?v=20261223" alt="{{ dest.destination_name }}{% if dest.state|lower != dest.destination_name|lower %}, {{ dest.state }}{% endif %}, India" loading="lazy" decoding="async">
+                <span class="bt-dest-state-pill">{{ dest.state }}</span>
+              </div>
+              <div class="p-3 d-flex flex-column flex-grow-1">
+                <h3 class="h6 fw-bold mb-1 bt-card-title">{{ dest.destination_name }}</h3>
+                <p class="small text-secondary mb-2 flex-grow-1" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">{{ dest.description }}</p>
+                <div class="small text-muted mb-2 d-inline-flex align-items-center gap-1">
+                  <svg class="bt-icon-inline" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                  <span>Best: {{ dest.best_time_to_visit }}</span>
+                </div>
+                <div class="pt-2 border-top mt-auto">
+                  <button type="button" class="btn btn-sm btn-outline-forest w-100 text-nowrap" data-pick-destination="{{ dest.destination_name }}">
+                    Plan {{ dest.destination_name }} →
+                  </button>
+                </div>
+              </div>
+            </article>
+            {% endfor %}
+
+            {% if destinations|length > 1 %}
+            {% for dest in destinations %}
+            <article class="bt-auto-card bt-auto-clone" aria-hidden="true">
+              <div class="bt-auto-thumb">
+                <img src="{{ dest.image }}?v=20261223" alt="" loading="lazy" decoding="async">
+                <span class="bt-dest-state-pill">{{ dest.state }}</span>
+              </div>
+              <div class="p-3 d-flex flex-column flex-grow-1">
+                <h3 class="h6 fw-bold mb-1 bt-card-title">{{ dest.destination_name }}</h3>
+                <p class="small text-secondary mb-2 flex-grow-1" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">{{ dest.description }}</p>
+                <div class="small text-muted mb-2 d-inline-flex align-items-center gap-1">
+                  <svg class="bt-icon-inline" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                  <span>Best: {{ dest.best_time_to_visit }}</span>
+                </div>
+                <div class="pt-2 border-top mt-auto">
+                  <button type="button" tabindex="-1" class="btn btn-sm btn-outline-forest w-100 text-nowrap" data-pick-destination="{{ dest.destination_name }}">
+                    Plan {{ dest.destination_name }} →
+                  </button>
+                </div>
+              </div>
+            </article>
+            {% endfor %}
+            {% endif %}
+          </div>
         </div>
       </div>
-      <div class="col-md-6 col-lg-3">
-        <div class="bt-card-flat p-4 h-100">
-          <div class="bt-step-num mb-2">02</div>
-          <h3 class="h5">Three Curated Defaults</h3>
-          <p class="small text-secondary mb-0">MySQL queries rank hotels, restaurants, and attractions by priority, rating, and reference price.</p>
+    </section>
+
+    <!-- How Tripora Works -->
+    <section class="py-5 border-top" id="howItWorks" style="background-color: var(--bt-ivory);">
+      <div class="container-xxl px-3 px-md-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
+          <div>
+            <div class="bt-eyebrow mb-1">Transparent Methodology</div>
+            <h2 class="h3 mb-1">How Tripora Works</h2>
+            <p class="text-secondary small mb-0">Deterministic database queries and clear arithmetic—no black-box pricing or AI guesswork.</p>
+          </div>
+          <span class="bt-badge-ref">Formula-Driven Output</span>
+        </div>
+
+        <div class="row g-3 g-md-4">
+          <div class="col-md-6 col-lg-3">
+            <div class="bt-card-flat p-4 h-100 d-flex flex-column">
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <div class="bt-step-num">01</div>
+                <span class="bt-step-icon-box" aria-hidden="true">
+                  <svg class="bt-icon-inline bt-icon-md" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                </span>
+              </div>
+              <h3 class="h5">Enter Trip Parameters</h3>
+              <p class="small text-secondary mb-0">Specify origin, destination, traveller count, trip days, and your total spending limit in INR.</p>
+            </div>
+          </div>
+          <div class="col-md-6 col-lg-3">
+            <div class="bt-card-flat p-4 h-100 d-flex flex-column">
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <div class="bt-step-num">02</div>
+                <span class="bt-step-icon-box" aria-hidden="true">
+                  <svg class="bt-icon-inline bt-icon-md" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+                </span>
+              </div>
+              <h3 class="h5">Three Curated Defaults</h3>
+              <p class="small text-secondary mb-0">MySQL queries rank hotels, restaurants, and attractions by priority, rating, and reference price.</p>
+            </div>
+          </div>
+          <div class="col-md-6 col-lg-3">
+            <div class="bt-card-flat p-4 h-100 d-flex flex-column">
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <div class="bt-step-num">03</div>
+                <span class="bt-step-icon-box" aria-hidden="true">
+                  <svg class="bt-icon-inline bt-icon-md" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="10" x2="16" y2="10"/><line x1="8" y1="14" x2="12" y2="14"/><line x1="8" y1="18" x2="12" y2="18"/></svg>
+                </span>
+              </div>
+              <h3 class="h5">Group Cost Engine</h3>
+              <p class="small text-secondary mb-0">Computes train/bus/car fares, room count via ceiling division, daily food, entry fees, local travel, and misc.</p>
+            </div>
+          </div>
+          <div class="col-md-6 col-lg-3">
+            <div class="bt-card-flat p-4 h-100 d-flex flex-column">
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <div class="bt-step-num">04</div>
+                <span class="bt-step-icon-box" aria-hidden="true">
+                  <svg class="bt-icon-inline bt-icon-md" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                </span>
+              </div>
+              <h3 class="h5">Swap &amp; Recalculate</h3>
+              <p class="small text-secondary mb-0">Over budget? Compare cheaper stored alternatives, swap selections from full lists, and verify on the map.</p>
+            </div>
+          </div>
         </div>
       </div>
-      <div class="col-md-6 col-lg-3">
-        <div class="bt-card-flat p-4 h-100">
-          <div class="bt-step-num mb-2">03</div>
-          <h3 class="h5">Group Cost Engine</h3>
-          <p class="small text-secondary mb-0">Computes train/bus/car fares, room count via ceiling division, daily food, entry fees, local travel, and misc.</p>
-        </div>
-      </div>
-      <div class="col-md-6 col-lg-3">
-        <div class="bt-card-flat p-4 h-100">
-          <div class="bt-step-num mb-2">04</div>
-          <h3 class="h5">Swap &amp; Recalculate</h3>
-          <p class="small text-secondary mb-0">Over budget? Compare cheaper stored alternatives, swap selections from full lists, and verify on the map.</p>
-        </div>
-      </div>
-    </div>
+    </section>
   </div>
-</section>
+</div>
+
+<script id="triporaRoutesData" type="application/json">{{ routes_summary|tojson }}</script>
 {% endblock %}

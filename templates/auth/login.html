@@ -1,31 +1,67 @@
 {% extends "base.html" %}
-{% block title %}Log In — TripLedger{% endblock %}
+{% block title %}Log In — Tripora{% endblock %}
 
 {% block content %}
 <section class="py-5">
   <div class="container">
     <div class="row justify-content-center">
-      <div class="col-md-6 col-lg-5">
-        <div class="bt-card p-4 p-md-5">
-          <div class="bt-eyebrow mb-1">Traveller Account</div>
-          <h1 class="h3 mb-3">Log In to TripLedger</h1>
-          <p class="small text-secondary mb-4">Access your saved trips, reload past estimates, or manage travel reference data.</p>
-
-          <form method="post" action="{{ url_for('auth.login', next=request.args.get('next', '')) }}">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <div class="mb-3">
-              <label for="loginEmail" class="form-label">Email Address</label>
-              <input type="email" class="form-control" id="loginEmail" name="email" value="{{ email }}" required>
+      <div class="col-lg-10 col-xl-9">
+        <div class="bt-auth-shell">
+          <div class="row g-0">
+            <div class="col-md-5 bt-auth-aside">
+              <div>
+                <div class="bt-auth-aside-img">
+                  <img src="{{ url_for('static', filename='images/hero-india.jpg') }}" alt="Coastal cliffside view in India">
+                </div>
+                <div class="p-4">
+                  <div class="bt-eyebrow mb-2" style="color:#e6c79c;">Plan · Explore · Travel</div>
+                  <h2 class="h4 text-white mb-2">Pick up where your budget left off.</h2>
+                  <p class="small mb-3" style="color:#dce6df;">
+                    Sign in to reopen saved itineraries, adjust traveller counts, or manage reference tariffs.
+                  </p>
+                  <ul class="list-unstyled small mb-0" style="color:#dce6df;">
+                    <li class="mb-2 d-flex align-items-center gap-2">
+                      <svg class="bt-icon-inline" viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+                      <span>Access your saved trip snapshots</span>
+                    </li>
+                    <li class="mb-2 d-flex align-items-center gap-2">
+                      <svg class="bt-icon-inline" viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+                      <span>Reload hotels, dining &amp; places into editor</span>
+                    </li>
+                    <li class="d-flex align-items-center gap-2">
+                      <svg class="bt-icon-inline" viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+                      <span>Deterministic INR cost formulas</span>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+              <div class="px-4 py-3 border-top small" style="border-color: rgba(250,247,242,0.16) !important; color:#b8cabf;">
+                Protected traveller accounts · PBKDF2 security
+              </div>
             </div>
-            <div class="mb-4">
-              <label for="loginPassword" class="form-label">Password</label>
-              <input type="password" class="form-control" id="loginPassword" name="password" required>
-            </div>
-            <button type="submit" class="btn btn-forest w-100 py-2">Log In</button>
-          </form>
 
-          <div class="mt-4 pt-3 border-top text-center small text-secondary">
-            New to TripLedger? <a href="{{ url_for('auth.register') }}" class="fw-semibold">Create a traveller account</a>
+            <div class="col-md-7 p-4 p-lg-5 d-flex flex-column justify-content-center">
+              <div class="bt-eyebrow mb-1">Traveller Account</div>
+              <h1 class="h3 mb-2">Log In to Tripora</h1>
+              <p class="small text-secondary mb-4">Enter your registered email address and password to continue.</p>
+
+              <form method="post" action="{{ url_for('auth.login', next=request.args.get('next', '')) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="mb-3">
+                  <label for="loginEmail" class="form-label">Email Address</label>
+                  <input type="email" class="form-control" id="loginEmail" name="email" value="{{ email }}" placeholder="you@example.com" required>
+                </div>
+                <div class="mb-4">
+                  <label for="loginPassword" class="form-label">Password</label>
+                  <input type="password" class="form-control" id="loginPassword" name="password" placeholder="Enter password" required>
+                </div>
+                <button type="submit" class="btn btn-forest w-100 py-2">Log In</button>
+              </form>
+
+              <div class="mt-4 pt-3 border-top text-center small text-secondary">
+                New to Tripora? <a href="{{ url_for('auth.register') }}" class="fw-semibold">Create a traveller account</a>
+              </div>
+            </div>
           </div>
         </div>
       </div>

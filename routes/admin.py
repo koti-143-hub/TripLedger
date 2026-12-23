@@ -6,7 +6,7 @@ from mysql.connector import Error as MySQLError
 
 from db import execute_write, fetch_all
 from services.csv_importer import EXPORTABLE_TABLES, export_table_csv
-from services.validator import parse_positive_float, parse_positive_int
+from services.validator import parse_positive_float, parse_positive_int, sanitize_image_path
 
 
 admin_bp = Blueprint("admin", __name__, url_prefix="/admin")
@@ -101,7 +101,7 @@ def add_destination():
     country = request.form.get("country", "India").strip() or "India"
     description = request.form.get("description", "").strip()
     best_time = request.form.get("best_time_to_visit", "").strip()
-    image = request.form.get("image", "/static/images/dest-goa.png").strip() or "/static/images/dest-goa.png"
+    image = sanitize_image_path(request.form.get("image", ""), "/static/images/dest-goa.jpg")
     lat, lat_err = parse_positive_float(request.form.get("latitude"), "Latitude", allow_zero=True)
     lng, lng_err = parse_positive_float(request.form.get("longitude"), "Longitude", allow_zero=True)
 
@@ -190,14 +190,17 @@ def add_transport():
         flash("Please provide valid transportation fields.", "danger")
         return redirect(url_for("admin.dashboard", tab="transportation"))
 
-    execute_write(
-        """
-        INSERT INTO transportation (route_id, transport_type, operator_name, departure, arrival, duration, price_per_person, price_per_vehicle, priority)
-        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
-        """,
-        (route_id, t_type, operator, departure, arrival, duration, ppp, ppv, priority),
-    )
-    flash(f"Added {t_type} option '{operator}'.", "success")
+    try:
+        execute_write(
+            """
+            INSERT INTO transportation (route_id, transport_type, operator_name, departure, arrival, duration, price_per_person, price_per_vehicle, priority)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+            """,
+            (route_id, t_type, operator, departure, arrival, duration, ppp, ppv, priority),
+        )
+        flash(f"Added {t_type} option '{operator}'.", "success")
+    except MySQLError as exc:
+        flash(f"Could not add transportation: {exc.msg}", "danger")
     return redirect(url_for("admin.dashboard", tab="transportation"))
 
 
@@ -245,14 +248,17 @@ def add_hotel():
         flash("Please provide valid hotel details.", "danger")
         return redirect(url_for("admin.dashboard", tab="hotels"))
 
-    execute_write(
-        """
-        INSERT INTO hotels (destination_id, hotel_name, category, price_per_night, persons_per_room, rating, location, facilities, contact, priority, latitude, longitude, image)
-        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, '/static/images/hotels/hotel_8.jpg')
-        """,
-        (destination_id, name, category, price, ppr, min(5.0, rating), location, facilities or "Wi-Fi, AC", contact or "+91-000-000000", priority, lat, lng),
-    )
-    flash(f"Hotel '{name}' added.", "success")
+    try:
+        execute_write(
+            """
+            INSERT INTO hotels (destination_id, hotel_name, category, price_per_night, persons_per_room, rating, location, facilities, contact, priority, latitude, longitude, image)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, '/static/images/hotels/hotel_8.jpg')
+            """,
+            (destination_id, name, category, price, ppr, min(5.0, rating), location, facilities or "Wi-Fi, AC", contact or "+91-000-000000", priority, lat, lng),
+        )
+        flash(f"Hotel '{name}' added.", "success")
+    except MySQLError as exc:
+        flash(f"Could not add hotel: {exc.msg}", "danger")
     return redirect(url_for("admin.dashboard", tab="hotels"))
 
 
@@ -298,14 +304,17 @@ def add_restaurant():
         flash("Please provide valid restaurant details.", "danger")
         return redirect(url_for("admin.dashboard", tab="restaurants"))
 
-    execute_write(
-        """
-        INSERT INTO restaurants (destination_id, restaurant_name, cuisine, meal_type, price_per_person, rating, location, priority, latitude, longitude, image)
-        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, '/static/images/restaurants/food_2.jpg')
-        """,
-        (destination_id, name, cuisine, meal_type, price, min(5.0, rating), location, priority, lat, lng),
-    )
-    flash(f"Restaurant '{name}' added.", "success")
+    try:
+        execute_write(
+            """
+            INSERT INTO restaurants (destination_id, restaurant_name, cuisine, meal_type, price_per_person, rating, location, priority, latitude, longitude, image)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, '/static/images/restaurants/food_2.jpg')
+            """,
+            (destination_id, name, cuisine, meal_type, price, min(5.0, rating), location, priority, lat, lng),
+        )
+        flash(f"Restaurant '{name}' added.", "success")
+    except MySQLError as exc:
+        flash(f"Could not add restaurant: {exc.msg}", "danger")
     return redirect(url_for("admin.dashboard", tab="restaurants"))
 
 
@@ -352,14 +361,17 @@ def add_place():
         flash("Please provide valid tourist attraction details.", "danger")
         return redirect(url_for("admin.dashboard", tab="places"))
 
-    execute_write(
-        """
-        INSERT INTO tourist_places (destination_id, place_name, category, entry_fee, visit_duration, rating, location, priority, latitude, longitude, image, description)
-        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, '/static/images/places/place_1.jpg', %s)
-        """,
-        (destination_id, name, category, entry_fee, duration, min(5.0, rating), location, priority, lat, lng, description or f"Popular {category} in {location}."),
-    )
-    flash(f"Tourist attraction '{name}' added.", "success")
+    try:
+        execute_write(
+            """
+            INSERT INTO tourist_places (destination_id, place_name, category, entry_fee, visit_duration, rating, location, priority, latitude, longitude, image, description)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, '/static/images/places/place_1.jpg', %s)
+            """,
+            (destination_id, name, category, entry_fee, duration, min(5.0, rating), location, priority, lat, lng, description or f"Popular {category} in {location}."),
+        )
+        flash(f"Tourist attraction '{name}' added.", "success")
+    except MySQLError as exc:
+        flash(f"Could not add tourist attraction: {exc.msg}", "danger")
     return redirect(url_for("admin.dashboard", tab="places"))
 
 
@@ -400,14 +412,17 @@ def add_local_transport():
         flash("Please provide valid local transport fields.", "danger")
         return redirect(url_for("admin.dashboard", tab="local_transport"))
 
-    execute_write(
-        """
-        INSERT INTO local_transport (destination_id, transport_type, minimum_fare, per_km_charge, priority)
-        VALUES (%s, %s, %s, %s, %s)
-        """,
-        (destination_id, t_type, min_fare, per_km, priority),
-    )
-    flash(f"Local transport '{t_type}' added.", "success")
+    try:
+        execute_write(
+            """
+            INSERT INTO local_transport (destination_id, transport_type, minimum_fare, per_km_charge, priority)
+            VALUES (%s, %s, %s, %s, %s)
+            """,
+            (destination_id, t_type, min_fare, per_km, priority),
+        )
+        flash(f"Local transport '{t_type}' added.", "success")
+    except MySQLError as exc:
+        flash(f"Could not add local transport: {exc.msg}", "danger")
     return redirect(url_for("admin.dashboard", tab="local_transport"))
 
 

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}All Restaurants in {{ destination.destination_name }} — TripLedger{% endblock %}
+{% block title %}All Restaurants in {{ destination.destination_name }} — Tripora{% endblock %}
 
 {% block content %}
 <section class="py-4 border-bottom" style="background-color: var(--bt-paper);">
@@ -21,22 +21,30 @@
 
 <section class="py-4">
   <div class="container">
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4" id="directoryControls">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4" id="directoryControls">
       <div class="d-flex flex-wrap gap-2">
         <button type="button" class="tl-filter-chip active" data-filter="all">All ({{ restaurants|length }})</button>
         <button type="button" class="tl-filter-chip" data-filter="budget">Budget (&le; ₹350/day)</button>
         <button type="button" class="tl-filter-chip" data-filter="veg">Vegetarian / Thali</button>
         <button type="button" class="tl-filter-chip" data-filter="top">Top Rated (4.5★+)</button>
       </div>
-      <div class="d-flex align-items-center gap-2">
-        <label for="directorySort" class="small text-muted mb-0 text-nowrap">Sort by:</label>
-        <select id="directorySort" class="form-select form-select-sm" style="min-width: 170px;">
-          <option value="priority">Recommended</option>
-          <option value="price-asc">Price: Low to High</option>
-          <option value="rating-desc">Rating: High to Low</option>
-        </select>
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <input type="search" id="directorySearch" class="form-control form-control-sm" placeholder="Search cuisine or area..." style="min-width: 190px; width: auto;" aria-label="Search restaurants">
+        <div class="d-flex align-items-center gap-2">
+          <label for="directorySort" class="small text-muted mb-0 text-nowrap">Sort by:</label>
+          <select id="directorySort" class="form-select form-select-sm" style="min-width: 165px;">
+            <option value="priority">Recommended</option>
+            <option value="price-asc">Price: Low to High</option>
+            <option value="rating-desc">Rating: High to Low</option>
+          </select>
+        </div>
       </div>
     </div>
+
+    <div id="directoryEmptyState" class="bt-card p-4 text-center d-none mb-4">
+      <p class="mb-0 text-secondary small">No restaurants match the selected filter or search term.</p>
+    </div>
+
     <div class="row g-4" id="directoryGrid">
       {% for r in restaurants %}
       {% set is_sel = plan and plan.restaurant_id == r.restaurant_id %}
@@ -48,20 +56,20 @@
       <div class="col-md-6 col-lg-4 js-dir-item" data-price="{{ total_food }}" data-rating="{{ r.rating }}" data-priority="{{ r.priority }}" data-tags="{{ tags|join(',') }}">
         <div class="bt-card d-flex flex-column h-100 {% if is_sel %}border-success{% endif %}">
           <div class="bt-option-img" style="height: 185px;">
-            <img src="{{ r.image }}" alt="{{ r.restaurant_name }}" loading="lazy" decoding="async">
+            <img src="{{ r.image }}?v=20261223b" alt="{{ r.restaurant_name }}" loading="lazy" decoding="async">
           </div>
           <div class="p-4 d-flex flex-column flex-grow-1">
-            <div class="d-flex justify-content-between align-items-center mb-1">
-              <span class="bt-badge-ref">{{ r.cuisine }}</span>
-              <span class="small fw-semibold text-nowrap ms-2">★ {{ r.rating }}</span>
+            <div class="bt-card-meta-row">
+              <span class="bt-meta-cat" title="{{ r.cuisine }}">{{ r.cuisine }}</span>
+              <span class="bt-rating-pill tabular-nums">★ {{ r.rating }}</span>
             </div>
-            <h2 class="h5 mt-2 mb-1">{{ r.restaurant_name }}</h2>
+            <h2 class="h5 mb-1 bt-card-title">{{ r.restaurant_name }}</h2>
             <p class="small text-muted mb-2">{{ r.location }}</p>
             <p class="small text-secondary mb-3 flex-grow-1">
               <strong>Meal Plan:</strong> {{ r.meal_type }}<br>
               <strong>Reference Rate:</strong> {{ r.price_per_person|inr }} per person / day
             </p>
-            <div class="pt-3 border-top mb-3">
+            <div class="pt-3 border-top mb-3 mt-auto">
               <div class="d-flex justify-content-between align-items-baseline">
                 <span class="small text-muted">Total Food Cost ({{ days }}d)</span>
                 <span class="h5 mb-0 tabular-nums">{{ total_food|inr }}</span>

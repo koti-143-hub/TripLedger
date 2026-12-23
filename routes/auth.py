@@ -1,16 +1,35 @@
 """User authentication and saved trips management routes."""
 
 from functools import wraps
-from flask import Blueprint, flash, redirect, render_template, request, session, url_for
+import secrets
+from urllib.parse import urlparse
+from flask import Blueprint, current_app, flash, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from db import execute_write, fetch_one
 from routes import data_repo
 from routes.main import _assemble_plan_context
+from services.rate_limiter import is_rate_limited
 from services.validator import validate_registration
 
 
 auth_bp = Blueprint("auth", __name__)
+
+
+def _is_safe_redirect(target: str | None) -> bool:
+    if not target:
+        return False
+    if not target.startswith("/") or target.startswith("//") or target.startswith("/\\"):
+        return False
+    parsed = urlparse(target)
+    return parsed.scheme == "" and parsed.netloc == ""
+
+
+def _client_ip() -> str:
+    fwd = request.headers.get("X-Forwarded-For", "")
+    if fwd:
+        return fwd.split(",")[0].strip()
+    return request.remote_addr or "unknown"
 
 
 def login_required(view):
@@ -29,6 +48,10 @@ def register():
         return redirect(url_for("auth.my_trips"))
 
     if request.method == "POST":
+        if (not current_app.config.get("TESTING") or current_app.config.get("RATE_LIMIT_ENABLED")) and is_rate_limited(f"reg:{_client_ip()}", max_requests=10, window_seconds=300):
+            flash("Too many registration attempts. Please wait a few minutes and try again.", "danger")
+            return render_template("auth/register.html", form_data=request.form), 429
+
         cleaned, errors = validate_registration(request.form)
         if errors:
             for err in errors:
@@ -45,11 +68,12 @@ def register():
             "INSERT INTO users (name, email, password, phone, role) VALUES (%s, %s, %s, %s, 'user')",
             (cleaned["name"], cleaned["email"], password_hash, cleaned["phone"]),
         )
+        session["_csrf_token"] = secrets.token_urlsafe(32)
         session["user_id"] = user_id
         session["user_name"] = cleaned["name"]
         session["user_email"] = cleaned["email"]
         session["user_role"] = "user"
-        flash("Account created successfully. Welcome to BudgetTrip!", "success")
+        flash("Account created successfully. Welcome to Tripora!", "success")
         return redirect(url_for("main.results") if session.get("active_plan") else url_for("main.index"))
 
     return render_template("auth/register.html", form_data={})
@@ -61,6 +85,10 @@ def login():
         return redirect(url_for("auth.my_trips"))
 
     if request.method == "POST":
+        if (not current_app.config.get("TESTING") or current_app.config.get("RATE_LIMIT_ENABLED")) and is_rate_limited(f"login:{_client_ip()}", max_requests=15, window_seconds=300):
+            flash("Too many login attempts. Please wait a few minutes before trying again.", "danger")
+            return render_template("auth/login.html", email=request.form.get("email", "")), 429
+
         email = str(request.form.get("email", "")).strip().lower()
         password = str(request.form.get("password", ""))
         if not email or not password:
@@ -72,6 +100,7 @@ def login():
             flash("Invalid email or password.", "danger")
             return render_template("auth/login.html", email=email), 401
 
+        session["_csrf_token"] = secrets.token_urlsafe(32)
         session["user_id"] = user["user_id"]
         session["user_name"] = user["name"]
         session["user_email"] = user["email"]
@@ -79,7 +108,7 @@ def login():
         flash(f"Welcome back, {user['name']}.", "success")
 
         next_url = request.args.get("next") or request.form.get("next")
-        if next_url and next_url.startswith("/"):
+        if _is_safe_redirect(next_url):
             return redirect(next_url)
         if user["role"] == "admin":
             return redirect(url_for("admin.dashboard"))
@@ -88,7 +117,7 @@ def login():
     return render_template("auth/login.html", email="")
 
 
-@auth_bp.route("/logout", methods=["POST", "GET"])
+@auth_bp.route("/logout", methods=["POST"])
 def logout():
     for key in ("user_id", "user_name", "user_email", "user_role"):
         session.pop(key, None)

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Admin Reference Data Dashboard — TripLedger{% endblock %}
+{% block title %}Admin Reference Data Dashboard — Tripora{% endblock %}
 
 {% block content %}
 <section class="py-4 border-bottom" style="background-color: var(--bt-paper);">
@@ -28,15 +28,17 @@
 
 <section class="py-4">
   <div class="container">
-    <ul class="nav nav-tabs bt-admin-tabs mb-4" role="tablist">
-      <li class="nav-item"><a class="nav-link {% if active_tab == 'destinations' %}active{% endif %}" href="{{ url_for('admin.dashboard', tab='destinations') }}">Destinations ({{ destinations|length }})</a></li>
-      <li class="nav-item"><a class="nav-link {% if active_tab == 'routes' %}active{% endif %}" href="{{ url_for('admin.dashboard', tab='routes') }}">Routes ({{ routes|length }})</a></li>
-      <li class="nav-item"><a class="nav-link {% if active_tab == 'transportation' %}active{% endif %}" href="{{ url_for('admin.dashboard', tab='transportation') }}">Transportation ({{ transports|length }})</a></li>
-      <li class="nav-item"><a class="nav-link {% if active_tab == 'hotels' %}active{% endif %}" href="{{ url_for('admin.dashboard', tab='hotels') }}">Hotels ({{ hotels|length }})</a></li>
-      <li class="nav-item"><a class="nav-link {% if active_tab == 'restaurants' %}active{% endif %}" href="{{ url_for('admin.dashboard', tab='restaurants') }}">Restaurants ({{ restaurants|length }})</a></li>
-      <li class="nav-item"><a class="nav-link {% if active_tab == 'places' %}active{% endif %}" href="{{ url_for('admin.dashboard', tab='places') }}">Tourist Places ({{ places|length }})</a></li>
-      <li class="nav-item"><a class="nav-link {% if active_tab == 'local_transport' %}active{% endif %}" href="{{ url_for('admin.dashboard', tab='local_transport') }}">Local Transport ({{ local_transports|length }})</a></li>
-    </ul>
+    <div class="bt-admin-tabs-wrap mb-4">
+      <ul class="nav nav-tabs bt-admin-tabs" role="tablist">
+        <li class="nav-item"><a class="nav-link {% if active_tab == 'destinations' %}active{% endif %}" href="{{ url_for('admin.dashboard', tab='destinations') }}">Destinations ({{ destinations|length }})</a></li>
+        <li class="nav-item"><a class="nav-link {% if active_tab == 'routes' %}active{% endif %}" href="{{ url_for('admin.dashboard', tab='routes') }}">Routes ({{ routes|length }})</a></li>
+        <li class="nav-item"><a class="nav-link {% if active_tab == 'transportation' %}active{% endif %}" href="{{ url_for('admin.dashboard', tab='transportation') }}">Transportation ({{ transports|length }})</a></li>
+        <li class="nav-item"><a class="nav-link {% if active_tab == 'hotels' %}active{% endif %}" href="{{ url_for('admin.dashboard', tab='hotels') }}">Hotels ({{ hotels|length }})</a></li>
+        <li class="nav-item"><a class="nav-link {% if active_tab == 'restaurants' %}active{% endif %}" href="{{ url_for('admin.dashboard', tab='restaurants') }}">Restaurants ({{ restaurants|length }})</a></li>
+        <li class="nav-item"><a class="nav-link {% if active_tab == 'places' %}active{% endif %}" href="{{ url_for('admin.dashboard', tab='places') }}">Tourist Places ({{ places|length }})</a></li>
+        <li class="nav-item"><a class="nav-link {% if active_tab == 'local_transport' %}active{% endif %}" href="{{ url_for('admin.dashboard', tab='local_transport') }}">Local Transport ({{ local_transports|length }})</a></li>
+      </ul>
+    </div>
 
     <!-- Destinations Tab -->
     {% if active_tab == 'destinations' %}
@@ -205,7 +207,7 @@
                 <td class="text-end">
                   <form method="post" action="{{ url_for('admin.delete_transport', transport_id=t.transport_id) }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <button type="submit" class="btn btn-sm btn-outline-danger py-0">Del</button>
+                    <button type="submit" class="btn btn-sm btn-outline-danger py-0 text-nowrap">Delete</button>
                   </form>
                 </td>
               </tr>
@@ -269,7 +271,7 @@
                 <td class="text-end">
                   <form method="post" action="{{ url_for('admin.delete_hotel', hotel_id=h.hotel_id) }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <button type="submit" class="btn btn-sm btn-outline-danger py-0">Del</button>
+                    <button type="submit" class="btn btn-sm btn-outline-danger py-0 text-nowrap">Delete</button>
                   </form>
                 </td>
               </tr>
@@ -329,7 +331,7 @@
                 <td class="text-end">
                   <form method="post" action="{{ url_for('admin.delete_restaurant', restaurant_id=r.restaurant_id) }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <button type="submit" class="btn btn-sm btn-outline-danger py-0">Del</button>
+                    <button type="submit" class="btn btn-sm btn-outline-danger py-0 text-nowrap">Delete</button>
                   </form>
                 </td>
               </tr>
@@ -390,7 +392,7 @@
                 <td class="text-end">
                   <form method="post" action="{{ url_for('admin.delete_place', place_id=p.place_id) }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <button type="submit" class="btn btn-sm btn-outline-danger py-0">Del</button>
+                    <button type="submit" class="btn btn-sm btn-outline-danger py-0 text-nowrap">Delete</button>
                   </form>
                 </td>
               </tr>
@@ -446,7 +448,7 @@
                 <td class="text-end">
                   <form method="post" action="{{ url_for('admin.delete_local_transport', local_transport_id=l.local_transport_id) }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <button type="submit" class="btn btn-sm btn-outline-danger py-0">Del</button>
+                    <button type="submit" class="btn btn-sm btn-outline-danger py-0 text-nowrap">Delete</button>
                   </form>
                 </td>
               </tr>

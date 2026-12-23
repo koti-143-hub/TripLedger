@@ -1,5 +1,6 @@
 """Input validation helpers for trip planning, authentication, and admin forms."""
 
+import math
 import re
 from typing import Any
 from config import Config
@@ -25,8 +26,14 @@ def validate_trip_inputs(data: dict[str, Any]) -> tuple[dict[str, Any], list[str
 
     if not source:
         errors.append("Please enter or select a valid source city.")
+    elif len(source) > 100:
+        errors.append("Source city name must be 100 characters or fewer.")
+
     if not destination:
         errors.append("Please enter or select a valid destination city.")
+    elif len(destination) > 100:
+        errors.append("Destination city name must be 100 characters or fewer.")
+
     if source and destination and source.lower() == destination.lower():
         errors.append("Source and destination must be different cities.")
 
@@ -53,7 +60,10 @@ def validate_trip_inputs(data: dict[str, Any]) -> tuple[dict[str, Any], list[str
     budget = None
     try:
         budget = float(str(raw_budget).replace(",", "").strip())
-        if budget <= 0:
+        if not math.isfinite(budget):
+            errors.append("Please enter a finite numeric budget in INR.")
+            budget = None
+        elif budget <= 0:
             errors.append("Total budget must be greater than zero.")
         elif budget > Config.MAX_BUDGET:
             errors.append(f"Total budget cannot exceed INR {Config.MAX_BUDGET:,.0f}.")
@@ -83,14 +93,14 @@ def validate_registration(data: dict[str, Any]) -> tuple[dict[str, str], list[st
     password = str(data.get("password", ""))
     confirm_password = str(data.get("confirm_password", ""))
 
-    if len(name) < 2:
-        errors.append("Full name must be at least 2 characters.")
-    if not EMAIL_PATTERN.match(email):
+    if len(name) < 2 or len(name) > 100:
+        errors.append("Full name must be between 2 and 100 characters.")
+    if len(email) > 150 or not EMAIL_PATTERN.match(email):
         errors.append("Please enter a valid email address.")
     if not PHONE_PATTERN.match(phone):
         errors.append("Please enter a valid phone number (7 to 20 digits).")
-    if len(password) < 6:
-        errors.append("Password must be at least 6 characters long.")
+    if len(password) < 6 or len(password) > 128:
+        errors.append("Password must be between 6 and 128 characters long.")
     if password != confirm_password:
         errors.append("Password and confirmation password do not match.")
 
@@ -98,9 +108,11 @@ def validate_registration(data: dict[str, Any]) -> tuple[dict[str, str], list[st
 
 
 def parse_positive_float(value: Any, field_label: str, allow_zero: bool = False) -> tuple[float, str | None]:
-    """Parse a float field for admin CRUD forms."""
+    """Parse a finite float field for admin CRUD forms."""
     try:
         num = float(value)
+        if not math.isfinite(num):
+            return 0.0, f"{field_label} must be a finite number."
         if allow_zero and num < 0:
             return 0.0, f"{field_label} cannot be negative."
         if not allow_zero and num <= 0:
@@ -119,3 +131,13 @@ def parse_positive_int(value: Any, field_label: str) -> tuple[int, str | None]:
         return num, None
     except (TypeError, ValueError):
         return 0, f"{field_label} must be a valid integer."
+
+
+def sanitize_image_path(value: str, fallback: str) -> str:
+    """Allow only safe local static image paths or HTTPS URLs."""
+    cleaned = str(value or "").strip()
+    if not cleaned:
+        return fallback
+    if cleaned.startswith("/static/images/") or cleaned.startswith("https://"):
+        return cleaned[:255]
+    return fallback

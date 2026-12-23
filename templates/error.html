@@ -1,16 +1,19 @@
 {% extends "base.html" %}
-{% block title %}{{ title }} — TripLedger{% endblock %}
+{% block title %}{{ title }} — Tripora{% endblock %}
 
 {% block content %}
 <section class="py-5">
   <div class="container">
     <div class="row justify-content-center">
       <div class="col-lg-7">
-        <div class="bt-card p-4 p-md-5 text-center">
+        <div class="bt-card p-4 p-md-5 text-center" style="border-top: 3px solid var(--bt-terracotta);">
+          <div class="d-inline-flex align-items-center justify-content-center mb-3 rounded-circle" style="width:52px;height:52px;background-color:var(--bt-terracotta-tint);color:var(--bt-terracotta);">
+            <svg class="bt-icon-inline" style="width:24px;height:24px;" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+          </div>
           <div class="bt-eyebrow mb-2">Status {{ code }}</div>
           <h1 class="h2 mb-3">{{ title }}</h1>
           <p class="text-secondary mb-4">{{ message }}</p>
-          <a href="{{ url_for('main.index') }}" class="btn btn-forest">Return to Trip Planner</a>
+          <a href="{{ url_for('main.index') }}" class="btn btn-forest px-4">Return to Trip Planner</a>
         </div>
       </div>
     </div>

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}{{ route.source }} to {{ destination.destination_name }} Plan — TripLedger{% endblock %}
+{% block title %}{{ route.source }} to {{ destination.destination_name }} Plan — Tripora{% endblock %}
 
 {% block content %}
 <div id="resultsDashboard">
@@ -7,17 +7,36 @@
   <section class="py-4 border-bottom" style="background-color: var(--bt-paper);">
     <div class="container">
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
-        <div>
-          <div class="bt-eyebrow mb-1">Trip Cost Estimate &amp; Itinerary</div>
-          <h1 class="h2 mb-1">{{ route.source }} → {{ destination.destination_name }}{% if destination.state|lower != destination.destination_name|lower %}, {{ destination.state }}{% endif %}</h1>
-          <div class="d-flex flex-wrap gap-3 small text-secondary" id="tripSummaryMeta">
-            <span><strong>Travellers:</strong> <span id="meta-people">{{ plan.number_of_people }}</span></span>
-            <span><strong>Duration:</strong> <span id="meta-days">{{ plan.number_of_days }}</span> day(s) / <span id="meta-nights">{{ breakdown.hotel_nights }}</span> night(s)</span>
-            <span><strong>Target Budget:</strong> <span id="meta-budget" class="tabular-nums">{{ breakdown.budget|inr }}</span></span>
-            <span><strong>Route Distance:</strong> ~{{ route.distance }} km ({{ route.estimated_duration }})</span>
-            {% if live_distance_info %}
-            <span><strong>Google Maps Distance:</strong> {{ live_distance_info.distance_text }} ({{ live_distance_info.duration_text }})</span>
-            {% endif %}
+        <div class="d-flex align-items-center gap-3">
+          <div class="bt-header-thumb d-none d-sm-block">
+            <img src="{{ destination.image }}?v=20261223" alt="{{ destination.destination_name }}">
+          </div>
+          <div>
+            <div class="bt-eyebrow mb-1">Trip Cost Estimate &amp; Itinerary</div>
+            <h1 class="h2 mb-2">{{ route.source }} → {{ destination.destination_name }}{% if destination.state|lower != destination.destination_name|lower %}, {{ destination.state }}{% endif %}</h1>
+            <div class="d-flex flex-wrap gap-2" id="tripSummaryMeta">
+              <span class="bt-spec-chip">
+                <svg class="bt-icon-inline text-success" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                <span><strong><span id="meta-people">{{ plan.number_of_people }}</span></strong> Traveller(s)</span>
+              </span>
+              <span class="bt-spec-chip">
+                <svg class="bt-icon-inline text-success" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                <span><strong><span id="meta-days">{{ plan.number_of_days }}</span></strong> Day(s) / <strong><span id="meta-nights">{{ breakdown.hotel_nights }}</span></strong> Night(s)</span>
+              </span>
+              <span class="bt-spec-chip tabular-nums">
+                <svg class="bt-icon-inline text-success" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/></svg>
+                <span>Budget: <strong><span id="meta-budget">{{ breakdown.budget|inr }}</span></strong></span>
+              </span>
+              <span class="bt-spec-chip tabular-nums">
+                <svg class="bt-icon-inline text-success" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="10" r="3"/><path d="M12 21.7C17.3 17 20 13 20 10a8 8 0 1 0-16 0c0 3 2.7 7 8 11.7z"/></svg>
+                <span>~{{ route.distance }} km ({{ route.estimated_duration }})</span>
+              </span>
+              {% if live_distance_info %}
+              <span class="bt-spec-chip tabular-nums">
+                <strong>Maps:</strong> {{ live_distance_info.distance_text }} ({{ live_distance_info.duration_text }})
+              </span>
+              {% endif %}
+            </div>
           </div>
         </div>
         <div class="d-flex flex-wrap gap-2">
@@ -35,7 +54,7 @@
 
       <!-- Inline Trip Parameter Bar -->
       <div class="collapse mt-3" id="inlineParamsCollapse">
-        <form id="inlineParamsForm" method="post" action="{{ url_for('main.recalculate') }}" class="p-3 rounded border" style="background-color: var(--bt-ivory);">
+        <form id="inlineParamsForm" method="post" action="{{ url_for('main.recalculate') }}" class="p-3 rounded border" style="background-color: var(--bt-ivory);" novalidate>
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <div class="row g-2 align-items-end">
             <div class="col-6 col-md-3">
@@ -60,6 +79,21 @@
     </div>
   </section>
 
+  <!-- Step Quick-Jump Ribbon -->
+  <nav class="bt-jump-bar py-2 no-print" aria-label="Trip planning sections">
+    <div class="container">
+      <div class="d-flex align-items-center gap-2 overflow-x-auto pb-1 pb-md-0">
+        <a href="#step-transit" class="bt-jump-link"><span class="bt-jump-num">01</span> Transit</a>
+        <a href="#step-stays" class="bt-jump-link"><span class="bt-jump-num">02</span> Stays</a>
+        <a href="#step-dining" class="bt-jump-link"><span class="bt-jump-num">03</span> Dining</a>
+        <a href="#step-places" class="bt-jump-link"><span class="bt-jump-num">04</span> Attractions</a>
+        <a href="#step-local" class="bt-jump-link"><span class="bt-jump-num">05</span> Local Travel</a>
+        <a href="#step-itinerary" class="bt-jump-link"><span class="bt-jump-num">06</span> Itinerary</a>
+        <a href="#step-map" class="bt-jump-link"><span class="bt-jump-num">07</span> Route Map</a>
+      </div>
+    </div>
+  </nav>
+
   <section class="py-4">
     <div class="container">
       <div class="row g-4">
@@ -67,7 +101,7 @@
         <div class="col-lg-8">
 
           <!-- 1. Transportation -->
-          <div class="bt-card p-4 mb-4">
+          <div class="bt-card p-4 mb-4" id="step-transit">
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
               <div>
                 <div class="bt-eyebrow">Step 1 · Intercity Transit</div>
@@ -88,10 +122,17 @@
               {% set mult = 2 if breakdown.round_trip else 1 %}
               {% set t_cost = (t.price_per_vehicle if t.transport_type == 'Car' else (t.price_per_person * plan.number_of_people)) * mult %}
               <div class="col-md-6">
-                <div class="bt-option-card p-3 {% if is_sel %}is-selected{% endif %}" data-select-transport="{{ t.transport_id }}">
-                  <div class="d-flex justify-content-between align-items-start mb-2">
-                    <span class="badge {% if t.transport_type == 'Train' %}text-bg-dark{% elif t.transport_type == 'Bus' %}text-bg-secondary{% else %}text-bg-light border{% endif %}">
-                      {{ t.transport_type }}
+                <div class="bt-option-card p-3 d-flex flex-column {% if is_sel %}is-selected{% endif %}" data-select-transport="{{ t.transport_id }}">
+                  <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                    <span class="badge d-inline-flex align-items-center gap-1 {% if t.transport_type == 'Train' %}text-bg-dark{% elif t.transport_type == 'Bus' %}text-bg-secondary{% else %}text-bg-light border{% endif %}">
+                      {% if t.transport_type == 'Train' %}
+                      <svg class="bt-icon-inline" style="width:12px;height:12px;" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="16" rx="2"/><path d="M4 11h16"/><path d="M12 3v8"/></svg>
+                      {% elif t.transport_type == 'Bus' %}
+                      <svg class="bt-icon-inline" style="width:12px;height:12px;" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 11h18"/><circle cx="7" cy="18" r="1"/><circle cx="17" cy="18" r="1"/></svg>
+                      {% else %}
+                      <svg class="bt-icon-inline" style="width:12px;height:12px;" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17H3v-6l2-5h9l4 5h3v6h-2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>
+                      {% endif %}
+                      <span>{{ t.transport_type }}</span>
                     </span>
                     <div class="text-end">
                       <div class="fw-bold tabular-nums">{{ t_cost|inr }}</div>
@@ -104,11 +145,15 @@
                       </small>
                     </div>
                   </div>
-                  <h3 class="h6 fw-bold mb-1">{{ t.operator_name }}</h3>
-                  <div class="small text-secondary mb-3">
-                    Dep {{ t.departure }} · Arr {{ t.arrival }} · {{ t.duration }}
+                  <h3 class="h6 fw-bold mb-2 bt-card-title">{{ t.operator_name }}</h3>
+                  <div class="bt-route-track text-secondary mb-3 tabular-nums">
+                    <span class="fw-semibold text-dark">{{ t.departure }}</span>
+                    <span class="bt-route-line"></span>
+                    <span class="text-muted" style="font-size:0.72rem;">{{ t.duration }}</span>
+                    <span class="bt-route-line"></span>
+                    <span class="fw-semibold text-dark">{{ t.arrival }}</span>
                   </div>
-                  <form method="post" action="{{ url_for('main.recalculate') }}">
+                  <form method="post" action="{{ url_for('main.recalculate') }}" class="mt-auto">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <input type="hidden" name="transport_id" value="{{ t.transport_id }}">
                     <button type="submit"
@@ -126,7 +171,7 @@
           </div>
 
           <!-- 2. Accommodation (3 Default Hotels + View All) -->
-          <div class="bt-card p-4 mb-4">
+          <div class="bt-card p-4 mb-4" id="step-stays">
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
               <div>
                 <div class="bt-eyebrow">Step 2 · Accommodation (3 Curated Defaults)</div>
@@ -148,17 +193,17 @@
                     <img src="{{ h.image }}" alt="{{ h.hotel_name }} — {{ h.category }} stay">
                   </div>
                   <div class="p-3 d-flex flex-column flex-grow-1">
-                    <div class="d-flex justify-content-between align-items-center mb-1">
-                      <span class="small text-muted">{{ h.category }}</span>
-                      <span class="small fw-semibold text-nowrap ms-2">★ {{ h.rating }}</span>
+                    <div class="bt-card-meta-row">
+                      <span class="bt-meta-cat" title="{{ h.category }}">{{ h.category }}</span>
+                      <span class="bt-rating-pill tabular-nums">★ {{ h.rating }}</span>
                     </div>
-                    <h3 class="h6 fw-bold mb-1">{{ h.hotel_name }}</h3>
+                    <h3 class="h6 fw-bold bt-card-title">{{ h.hotel_name }}</h3>
                     <div class="small text-secondary mb-2">{{ h.location }}</div>
-                    <div class="small text-muted mb-2 flex-grow-1">
+                    <div class="small text-muted mb-3 flex-grow-1">
                       <div>{{ h.facilities }}</div>
                       <div class="mt-1">Cap: {{ h.persons_per_room }} guests/room → <strong>{{ rooms }} room(s)</strong></div>
                     </div>
-                    <div class="pt-2 border-top mb-2">
+                    <div class="pt-2 border-top mb-2 mt-auto">
                       <div class="fw-bold tabular-nums">{{ h_total|inr }} <span class="small fw-normal text-muted">total</span></div>
                       <div class="small text-muted tabular-nums">{{ h.price_per_night|inr }}/night × {{ rooms }} × {{ breakdown.hotel_nights }}n</div>
                     </div>
@@ -181,7 +226,7 @@
           </div>
 
           <!-- 3. Restaurants & Food (3 Default Restaurants + View All) -->
-          <div class="bt-card p-4 mb-4">
+          <div class="bt-card p-4 mb-4" id="step-dining">
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
               <div>
                 <div class="bt-eyebrow">Step 3 · Dining Plan (3 Curated Defaults)</div>
@@ -199,19 +244,19 @@
               <div class="col-md-4">
                 <div class="bt-option-card d-flex flex-column {% if is_sel %}is-selected{% endif %}" data-select-restaurant="{{ r.restaurant_id }}">
                   <div class="bt-option-img">
-                    <img src="{{ r.image }}" alt="{{ r.restaurant_name }} — {{ r.cuisine }}">
+                    <img src="{{ r.image }}?v=20261223b" alt="{{ r.restaurant_name }} — {{ r.cuisine }}">
                   </div>
                   <div class="p-3 d-flex flex-column flex-grow-1">
-                    <div class="d-flex justify-content-between align-items-center mb-1">
-                      <span class="small text-muted">{{ r.cuisine }}</span>
-                      <span class="small fw-semibold text-nowrap ms-2">★ {{ r.rating }}</span>
+                    <div class="bt-card-meta-row">
+                      <span class="bt-meta-cat" title="{{ r.cuisine }}">{{ r.cuisine }}</span>
+                      <span class="bt-rating-pill tabular-nums">★ {{ r.rating }}</span>
                     </div>
-                    <h3 class="h6 fw-bold mb-1">{{ r.restaurant_name }}</h3>
-                    <div class="small text-secondary mb-2 flex-grow-1">
+                    <h3 class="h6 fw-bold bt-card-title">{{ r.restaurant_name }}</h3>
+                    <div class="small text-secondary mb-3 flex-grow-1">
                       <div>{{ r.meal_type }}</div>
                       <div class="text-muted">{{ r.location }}</div>
                     </div>
-                    <div class="pt-2 border-top mb-2">
+                    <div class="pt-2 border-top mb-2 mt-auto">
                       <div class="fw-bold tabular-nums">{{ f_total|inr }} <span class="small fw-normal text-muted">total</span></div>
                       <div class="small text-muted tabular-nums">{{ r.price_per_person|inr }}/person/day</div>
                     </div>
@@ -234,7 +279,7 @@
           </div>
 
           <!-- 4. Tourist Attractions (3 Selected / Default + View All / Replace) -->
-          <div class="bt-card p-4 mb-4">
+          <div class="bt-card p-4 mb-4" id="step-places">
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
               <div>
                 <div class="bt-eyebrow">Step 4 · Sightseeing (Selected Places)</div>
@@ -254,16 +299,16 @@
                     <img src="{{ p.image }}" alt="{{ p.place_name }}">
                   </div>
                   <div class="p-3 d-flex flex-column flex-grow-1">
-                    <div class="d-flex justify-content-between align-items-center mb-1">
-                      <span class="small text-muted">{{ p.category }}</span>
-                      <span class="small fw-semibold text-nowrap ms-2">★ {{ p.rating }}</span>
+                    <div class="bt-card-meta-row">
+                      <span class="bt-meta-cat" title="{{ p.category }}">{{ p.category }}</span>
+                      <span class="bt-rating-pill tabular-nums">★ {{ p.rating }}</span>
                     </div>
-                    <h3 class="h6 fw-bold mb-1">{{ p.place_name }}</h3>
+                    <h3 class="h6 fw-bold bt-card-title">{{ p.place_name }}</h3>
                     <p class="small text-secondary mb-2 flex-grow-1">{{ p.description }}</p>
-                    <div class="small text-muted mb-2">
-                      Duration: {{ p.visit_duration }} · {{ p.location }}
+                    <div class="small text-muted mb-3">
+                      {{ p.visit_duration }} · {{ p.location }}
                     </div>
-                    <div class="pt-2 border-top mb-2">
+                    <div class="pt-2 border-top mb-2 mt-auto">
                       <div class="fw-bold tabular-nums">
                         {% if p.entry_fee == 0 %}Free Entry{% else %}{{ p_total|inr }} <span class="small fw-normal text-muted">({{ p.entry_fee|inr }} × {{ plan.number_of_people }})</span>{% endif %}
                       </div>
@@ -279,7 +324,7 @@
           </div>
 
           <!-- 5. Local Transportation -->
-          <div class="bt-card p-4 mb-4">
+          <div class="bt-card p-4 mb-4" id="step-local">
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
               <div>
                 <div class="bt-eyebrow">Step 5 · Local Commute</div>
@@ -293,12 +338,14 @@
               {% set is_sel = selected_local and l.local_transport_id == selected_local.local_transport_id %}
               {% set l_cost = (l.minimum_fare + l.per_km_charge * 15) * plan.number_of_days %}
               <div class="col-md-4">
-                <div class="bt-option-card p-3 {% if is_sel %}is-selected{% endif %}" data-select-local="{{ l.local_transport_id }}">
-                  <div class="fw-bold mb-1">{{ l.transport_type }}</div>
-                  <div class="small text-muted mb-2">
+                <div class="bt-option-card p-3 d-flex flex-column {% if is_sel %}is-selected{% endif %}" data-select-local="{{ l.local_transport_id }}">
+                  <div class="fw-bold mb-1 bt-card-title">{{ l.transport_type }}</div>
+                  <div class="small text-muted mb-3 flex-grow-1 tabular-nums">
                     Base {{ l.minimum_fare|inr }} + {{ l.per_km_charge|inr }}/km
                   </div>
-                  <div class="fw-bold tabular-nums mb-2">{{ l_cost|inr }} est.</div>
+                  <div class="pt-2 border-top mb-2 mt-auto">
+                    <div class="fw-bold tabular-nums">{{ l_cost|inr }} <span class="small fw-normal text-muted">est.</span></div>
+                  </div>
                   <form method="post" action="{{ url_for('main.recalculate') }}">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <input type="hidden" name="local_transport_id" value="{{ l.local_transport_id }}">
@@ -317,27 +364,36 @@
           </div>
 
           <!-- 6. Day-wise Itinerary -->
-          <div class="bt-card p-4 mb-4">
-            <div class="bt-eyebrow">Step 6 · Schedule</div>
-            <h2 class="h4 mb-3">Day-Wise Itinerary</h2>
+          <div class="bt-card p-4 mb-4" id="step-itinerary">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+              <div>
+                <div class="bt-eyebrow">Step 6 · Schedule</div>
+                <h2 class="h4 mb-0">Day-Wise Itinerary</h2>
+              </div>
+              <span class="bt-badge-ref">{{ plan.number_of_days }} Day Plan</span>
+            </div>
             <div id="itineraryContainer">
               {% for day in itinerary %}
-              <div class="bt-itinerary-day mb-4">
-                <div class="bt-eyebrow">Day {{ day.day }}</div>
-                <h5 class="h6 fw-bold mb-2">{{ day.title }}</h5>
-                <ul class="mb-0 ps-3 small text-secondary">
-                  {% for act in day.activities %}
-                  <li class="mb-1">{{ act }}</li>
-                  {% endfor %}
-                </ul>
+              <div class="bt-itinerary-day mb-3">
+                <div class="bt-day-card">
+                  <div class="d-flex align-items-center gap-2 mb-2">
+                    <span class="badge text-bg-dark">Day {{ day.day }}</span>
+                    <h5 class="h6 fw-bold mb-0">{{ day.title }}</h5>
+                  </div>
+                  <ul class="mb-0 ps-3 small text-secondary">
+                    {% for act in day.activities %}
+                    <li class="mb-1">{{ act }}</li>
+                    {% endfor %}
+                  </ul>
+                </div>
               </div>
               {% endfor %}
             </div>
           </div>
 
           <!-- 7. Interactive Google Map -->
-          <div class="bt-card p-4">
-            <div class="d-flex justify-content-between align-items-center mb-3">
+          <div class="bt-card p-4" id="step-map">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
               <div>
                 <div class="bt-eyebrow">Step 7 · Route &amp; Places Map</div>
                 <h2 class="h4 mb-0">Interactive Route &amp; Locations</h2>
@@ -368,6 +424,21 @@
                   {% else %}
                   Exceeded by {{ breakdown.exceeded_amount|inr }} above your {{ breakdown.budget|inr }} budget
                   {% endif %}
+                </div>
+              </div>
+
+              <!-- Target Budget Utilization Meter -->
+              {% set util_pct = ((breakdown.total_cost / breakdown.budget) * 100)|round|int if breakdown.budget > 0 else 100 %}
+              {% set util_fill = 100 if util_pct > 100 else util_pct %}
+              <div class="mb-3">
+                <div class="d-flex justify-content-between align-items-center small mb-1">
+                  <span class="text-muted">Target Budget Used</span>
+                  <span class="fw-semibold tabular-nums" id="budgetUsedPct">{{ util_pct }}%</span>
+                </div>
+                <div class="bt-budget-meter-track">
+                  <div class="bt-budget-meter-fill {% if breakdown.is_affordable %}affordable{% else %}over-budget{% endif %}"
+                       id="budgetMeterFill"
+                       style="width: {{ util_fill }}%;"></div>
                 </div>
               </div>
 
@@ -441,42 +512,42 @@
                   <tbody>
                     <tr>
                       <td>
-                        <div class="fw-medium">Transportation</div>
+                        <div class="fw-medium d-flex align-items-center gap-1"><span class="tl-legend-dot tl-seg-transport"></span>Transportation</div>
                         <small id="formula-transport" class="text-muted">{{ breakdown.formulas.transport }}</small>
                       </td>
                       <td id="cost-transport" class="text-end fw-semibold tabular-nums">{{ breakdown.transport_cost|inr }}</td>
                     </tr>
                     <tr>
                       <td>
-                        <div class="fw-medium">Accommodation</div>
+                        <div class="fw-medium d-flex align-items-center gap-1"><span class="tl-legend-dot tl-seg-hotel"></span>Accommodation</div>
                         <small id="formula-hotel" class="text-muted">{{ breakdown.formulas.hotel }}</small>
                       </td>
                       <td id="cost-hotel" class="text-end fw-semibold tabular-nums">{{ breakdown.hotel_cost|inr }}</td>
                     </tr>
                     <tr>
                       <td>
-                        <div class="fw-medium">Food &amp; Dining</div>
+                        <div class="fw-medium d-flex align-items-center gap-1"><span class="tl-legend-dot tl-seg-food"></span>Food &amp; Dining</div>
                         <small id="formula-food" class="text-muted">{{ breakdown.formulas.food }}</small>
                       </td>
                       <td id="cost-food" class="text-end fw-semibold tabular-nums">{{ breakdown.food_cost|inr }}</td>
                     </tr>
                     <tr>
                       <td>
-                        <div class="fw-medium">Tourist Attractions</div>
+                        <div class="fw-medium d-flex align-items-center gap-1"><span class="tl-legend-dot tl-seg-places"></span>Tourist Attractions</div>
                         <small id="formula-places" class="text-muted">{{ breakdown.formulas.places }}</small>
                       </td>
                       <td id="cost-places" class="text-end fw-semibold tabular-nums">{{ breakdown.place_cost|inr }}</td>
                     </tr>
                     <tr>
                       <td>
-                        <div class="fw-medium">Local Transport</div>
+                        <div class="fw-medium d-flex align-items-center gap-1"><span class="tl-legend-dot tl-seg-local"></span>Local Transport</div>
                         <small id="formula-local" class="text-muted">{{ breakdown.formulas.local_transport }}</small>
                       </td>
                       <td id="cost-local" class="text-end fw-semibold tabular-nums">{{ breakdown.local_transport_cost|inr }}</td>
                     </tr>
                     <tr>
                       <td>
-                        <div class="fw-medium">Miscellaneous</div>
+                        <div class="fw-medium d-flex align-items-center gap-1"><span class="tl-legend-dot tl-seg-misc"></span>Miscellaneous</div>
                         <small id="formula-misc" class="text-muted">{{ breakdown.formulas.misc }}</small>
                       </td>
                       <td id="cost-misc" class="text-end fw-semibold tabular-nums">{{ breakdown.misc_cost|inr }}</td>
@@ -536,7 +607,7 @@
 <script>
   window.BUDGETTRIP_MAP_DATA = {{ map_payload|tojson }};
 </script>
-<script src="{{ url_for('static', filename='js/map.js') }}"></script>
+<script src="{{ url_for('static', filename='js/map.js', v='20261223c') }}"></script>
 {% if google_maps_api_key %}
 <script async defer src="https://maps.googleapis.com/maps/api/js?key={{ google_maps_api_key }}&callback=initBudgetTripMap"></script>
 {% endif %}

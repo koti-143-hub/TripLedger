@@ -308,7 +308,7 @@ def client(monkeypatch):
 def test_homepage_and_missing_route_handling(client):
     resp = client.get("/")
     assert resp.status_code == 200
-    assert b"Plan your next trip without overspending." in resp.data
+    assert b"Every journey deserves a beautiful beginning, not a bigger budget." in resp.data
 
     missing = client.post("/plan", data={
         "source": "UnknownCity",
@@ -506,6 +506,53 @@ def test_round_trip_auto_fit_and_inline_param_updates(client):
     assert gd["plan"]["number_of_people"] == 2
     assert gd["plan"]["number_of_days"] == 4
     assert gd["breakdown"]["hotel_nights"] == 3
+
+
+def test_nan_inf_open_redirect_logout_post_and_rate_limit(client, monkeypatch):
+    from services.rate_limiter import clear_rate_limits
+    from services.validator import parse_positive_float, sanitize_image_path
+
+    # 1. NaN / Inf budget & admin float rejection
+    _, nan_errs = validate_trip_inputs({
+        "source": "Hyderabad",
+        "destination": "Goa",
+        "number_of_people": "2",
+        "number_of_days": "3",
+        "budget": "nan",
+    })
+    assert any("finite" in e.lower() for e in nan_errs)
+    _, inf_err = parse_positive_float("inf", "Price")
+    assert inf_err is not None
+
+    # 2. Sanitize unsafe image URLs
+    assert sanitize_image_path("javascript:alert(1)", "/static/images/dest-goa.jpg") == "/static/images/dest-goa.jpg"
+    assert sanitize_image_path("/static/images/dest-goa.jpg", "/static/images/dest-goa.jpg") == "/static/images/dest-goa.jpg"
+
+    # 3. Open redirect protection on /login?next=//evil.com
+    redir = client.post("/login?next=//evil.com", data={
+        "email": "traveller@budgettrip.in",
+        "password": "Travel@123",
+    }, follow_redirects=False)
+    assert redir.status_code == 302
+    assert "//evil.com" not in redir.headers["Location"]
+
+    # 4. GET /logout is blocked (POST-only CSRF hardening)
+    assert client.get("/logout").status_code == 405
+    assert client.post("/logout").status_code == 302
+
+    # 5. Auth rate limiting returns 429 when enabled
+    clear_rate_limits()
+    rl_app = create_app({"TESTING": True, "SKIP_DB_POOL_INIT": True, "RATE_LIMIT_ENABLED": True, "SECRET_KEY": "rl-key"})
+    import routes.auth as auth_mod
+    monkeypatch.setattr(auth_mod, "fetch_one", lambda q, p: None)
+    with rl_app.test_client() as rlc:
+        for _ in range(15):
+            resp = rlc.post("/login", data={"email": "x@y.com", "password": "wrong"})
+            assert resp.status_code == 401
+        blocked = rlc.post("/login", data={"email": "x@y.com", "password": "wrong"})
+        assert blocked.status_code == 429
+    clear_rate_limits()
+
 
 
 

@@ -1,5 +1,5 @@
 /**
- * TripLedger interactive form validation, live recalculation,
+ * Tripora interactive form validation, live recalculation,
  * budget allocation visualizers, and directory filtering.
  */
 
@@ -47,12 +47,18 @@
       }
       if (!Number.isInteger(people) || people <= 0) {
         errs.push("Number of travellers must be a positive whole number (at least 1).");
+      } else if (people > 30) {
+        errs.push("Number of travellers cannot exceed 30.");
       }
       if (!Number.isInteger(days) || days <= 0) {
         errs.push("Trip duration must be at least 1 day.");
+      } else if (days > 30) {
+        errs.push("Trip duration cannot exceed 30 days.");
       }
       if (!Number.isFinite(budget) || budget <= 0) {
         errs.push("Total budget must be greater than zero.");
+      } else if (budget > 10000000) {
+        errs.push("Total budget cannot exceed INR 10,000,000.");
       }
 
       if (errs.length > 0) {
@@ -68,31 +74,267 @@
     });
   }
 
-  // Quick-fill destination buttons on homepage
-  document.querySelectorAll("[data-pick-destination]").forEach((btn) => {
-    btn.addEventListener("click", function () {
-      const destInput = document.getElementById("destinationInput");
-      if (destInput) {
-        destInput.value = this.getAttribute("data-pick-destination");
-        const plannerSection = document.getElementById("plannerFormSection");
-        if (plannerSection) {
-          plannerSection.scrollIntoView({ behavior: "smooth" });
-        }
-        destInput.focus();
-      }
+  // Quick-fill destination buttons, Swap button, Mode tabs, Live Trip Preview & Autoscroll Carousel
+  const sourceInput = document.getElementById("sourceInput");
+  const destInput = document.getElementById("destinationInput");
+  const peopleInput = document.getElementById("peopleInput");
+  const daysInput = document.getElementById("daysInput");
+  const budgetInput = document.getElementById("budgetInput");
+  const roundTripInput = document.getElementById("roundTripInput");
+  const swapBtn = document.getElementById("swapCitiesBtn");
+  const routeHintEl = document.getElementById("routeMatchHint");
+  const routesDataEl = document.getElementById("triporaRoutesData");
+
+  const sumSource = document.getElementById("summarySource");
+  const sumDest = document.getElementById("summaryDest");
+  const sumMeta = document.getElementById("summaryCorridorMeta");
+  const sumPeopleDays = document.getElementById("summaryPeopleDays");
+  const sumBudgetText = document.getElementById("summaryBudgetText");
+  const sumModePill = document.getElementById("summaryModePill");
+  const sumSubmitBtn = document.getElementById("summarySubmitBtn");
+
+  let storedRoutes = [];
+  if (routesDataEl) {
+    try {
+      storedRoutes = JSON.parse(routesDataEl.textContent || "[]");
+    } catch (e) {
+      storedRoutes = [];
+    }
+  }
+
+  function updateRouteMatchHint() {
+    const rawSrc = sourceInput ? sourceInput.value.trim() : "";
+    const rawDst = destInput ? destInput.value.trim() : "";
+    const src = rawSrc.toLowerCase();
+    const dst = rawDst.toLowerCase();
+    const match = storedRoutes.find(
+      (r) => String(r.source || "").toLowerCase() === src && String(r.destination || "").toLowerCase() === dst
+    );
+
+    if (sumSource) sumSource.textContent = rawSrc || "Select origin";
+    if (sumDest) sumDest.textContent = rawDst || "Select destination";
+    if (sumMeta) {
+      sumMeta.textContent = match
+        ? `~${match.distance} km · ${match.estimated_duration}`
+        : "Custom / unstored city pair";
+    }
+
+    if (!routeHintEl || !sourceInput || !destInput) return;
+    if (!src || !dst) {
+      routeHintEl.textContent = "";
+      routeHintEl.className = "small mb-3 text-muted";
+      return;
+    }
+    if (match) {
+      routeHintEl.textContent = `Stored corridor: ${match.source} → ${match.destination} · ~${match.distance} km (${match.estimated_duration})`;
+      routeHintEl.className = "small mb-3 text-success fw-medium";
+    } else if (src === dst) {
+      routeHintEl.textContent = "Source and destination must be different cities.";
+      routeHintEl.className = "small mb-3 text-danger";
+    } else {
+      routeHintEl.textContent = "No direct stored corridor for this pair — tap Swap or select a sample corridor below.";
+      routeHintEl.className = "small mb-3 text-muted";
+    }
+  }
+
+  function updateTripPreviewNumbers() {
+    const p = peopleInput ? Math.max(1, parseInt(peopleInput.value || "4", 10) || 4) : 4;
+    const d = daysInput ? Math.max(1, parseInt(daysInput.value || "3", 10) || 3) : 3;
+    const b = budgetInput ? Math.max(0, Number(budgetInput.value || 0)) : 30000;
+    const isRt = roundTripInput && roundTripInput.value === "1";
+
+    if (sumPeopleDays) sumPeopleDays.textContent = `${p} traveller${p === 1 ? "" : "s"} · ${d} day${d === 1 ? "" : "s"}`;
+    if (sumBudgetText) sumBudgetText.textContent = b > 0 ? formatINR(b) : "₹0";
+    if (sumModePill) sumModePill.textContent = `${isRt ? "Round-trip" : "One-way"} · ${d}d`;
+  }
+
+  if (sourceInput && destInput) {
+    sourceInput.addEventListener("input", updateRouteMatchHint);
+    destInput.addEventListener("input", updateRouteMatchHint);
+    updateRouteMatchHint();
+  }
+  if (peopleInput) peopleInput.addEventListener("input", updateTripPreviewNumbers);
+  if (daysInput) daysInput.addEventListener("input", updateTripPreviewNumbers);
+  if (budgetInput) budgetInput.addEventListener("input", updateTripPreviewNumbers);
+  updateTripPreviewNumbers();
+
+  document.querySelectorAll("[data-trip-mode]").forEach((tabBtn) => {
+    tabBtn.addEventListener("click", function () {
+      const modeVal = this.getAttribute("data-trip-mode") || "0";
+      if (roundTripInput) roundTripInput.value = modeVal;
+      document.querySelectorAll("[data-trip-mode]").forEach((b) => {
+        b.classList.toggle("is-active", b === this);
+      });
+      updateTripPreviewNumbers();
     });
   });
 
-  // Directory Filter Chips & Sort Controls (/hotels, /restaurants, /places)
+  if (sumSubmitBtn && tripForm) {
+    sumSubmitBtn.addEventListener("click", function () {
+      if (typeof tripForm.requestSubmit === "function") {
+        tripForm.requestSubmit();
+      } else {
+        tripForm.submit();
+      }
+    });
+  }
+
+  if (swapBtn && sourceInput && destInput) {
+    swapBtn.addEventListener("click", function () {
+      const prevSrc = sourceInput.value;
+      sourceInput.value = destInput.value;
+      destInput.value = prevSrc;
+      const pressed = swapBtn.getAttribute("aria-pressed") === "true";
+      swapBtn.setAttribute("aria-pressed", String(!pressed));
+      updateRouteMatchHint();
+      destInput.focus();
+    });
+  }
+
+  function syncBudgetPresetChips() {
+    if (!budgetInput) return;
+    const currentVal = String(Math.round(Number(budgetInput.value || 0)));
+    document.querySelectorAll("[data-budget-preset]").forEach((chip) => {
+      chip.classList.toggle("is-active", chip.getAttribute("data-budget-preset") === currentVal);
+    });
+    updateTripPreviewNumbers();
+  }
+
+  if (budgetInput) {
+    document.querySelectorAll("[data-budget-preset]").forEach((chip) => {
+      chip.addEventListener("click", function () {
+        budgetInput.value = this.getAttribute("data-budget-preset") || "";
+        syncBudgetPresetChips();
+      });
+    });
+    budgetInput.addEventListener("input", syncBudgetPresetChips);
+    syncBudgetPresetChips();
+  }
+
+  document.querySelectorAll(".js-route-fill").forEach((btn) => {
+    btn.addEventListener("click", function () {
+      if (sourceInput) sourceInput.value = this.getAttribute("data-fill-source") || "";
+      if (destInput) destInput.value = this.getAttribute("data-fill-destination") || "";
+      updateRouteMatchHint();
+    });
+  });
+
+  document.addEventListener("click", function (event) {
+    const pickBtn = event.target.closest("[data-pick-destination]");
+    if (!pickBtn) return;
+    if (destInput) {
+      destInput.value = pickBtn.getAttribute("data-pick-destination") || "";
+      updateRouteMatchHint();
+      const plannerSection = document.getElementById("plannerFormSection");
+      if (plannerSection) {
+        plannerSection.scrollIntoView({ behavior: "smooth" });
+      }
+      destInput.focus();
+    }
+  });
+
+  // Popular Destinations Seamless Autoscroll Carousel
+  const destViewport = document.getElementById("popularDestViewport");
+  const destTrack = document.getElementById("popularDestTrack");
+  if (destViewport && destTrack) {
+    const prevBtn = document.getElementById("carouselPrevBtn");
+    const nextBtn = document.getElementById("carouselNextBtn");
+    const pauseBtn = document.getElementById("carouselPauseBtn");
+    const pauseIcon = document.getElementById("carouselPauseIcon");
+    const prefersReduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let userPaused = prefersReduced;
+    let hoverPaused = false;
+    let exactScroll = destViewport.scrollLeft;
+    let lastTs = null;
+
+    function updatePauseButton() {
+      if (!pauseBtn || !pauseIcon) return;
+      pauseBtn.setAttribute("aria-pressed", String(userPaused));
+      pauseBtn.setAttribute("aria-label", userPaused ? "Resume autoscroll" : "Pause autoscroll");
+      pauseIcon.innerHTML = userPaused
+        ? '<polygon points="6 4 20 12 6 20 6 4"/>'
+        : '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>';
+    }
+
+    function stepAutoscroll(ts) {
+      if (lastTs === null) lastTs = ts;
+      const dt = Math.min(80, Math.max(0, ts - lastTs));
+      lastTs = ts;
+      if (!userPaused && !hoverPaused) {
+        const halfWidth = destTrack.scrollWidth / 2;
+        if (halfWidth > destViewport.clientWidth) {
+          exactScroll += (dt / 1000) * 38;
+          if (exactScroll >= halfWidth) {
+            exactScroll -= halfWidth;
+          }
+          destViewport.scrollLeft = Math.round(exactScroll);
+        }
+      } else {
+        exactScroll = destViewport.scrollLeft;
+      }
+      window.requestAnimationFrame(stepAutoscroll);
+    }
+
+    destViewport.addEventListener("mouseenter", () => { hoverPaused = true; });
+    destViewport.addEventListener("mouseleave", () => { hoverPaused = false; exactScroll = destViewport.scrollLeft; });
+    destViewport.addEventListener("focusin", () => { hoverPaused = true; });
+    destViewport.addEventListener("focusout", () => { hoverPaused = false; exactScroll = destViewport.scrollLeft; });
+    destViewport.addEventListener("touchstart", () => { hoverPaused = true; }, { passive: true });
+    destViewport.addEventListener("touchend", () => {
+      exactScroll = destViewport.scrollLeft;
+      window.setTimeout(() => { hoverPaused = false; }, 1800);
+    }, { passive: true });
+
+    if (pauseBtn) {
+      pauseBtn.addEventListener("click", function () {
+        userPaused = !userPaused;
+        exactScroll = destViewport.scrollLeft;
+        updatePauseButton();
+      });
+    }
+
+    if (prevBtn) {
+      prevBtn.addEventListener("click", function () {
+        const halfWidth = destTrack.scrollWidth / 2;
+        let targetPos = destViewport.scrollLeft - 324;
+        if (targetPos < 0 && halfWidth > destViewport.clientWidth) {
+          targetPos = halfWidth + targetPos;
+        }
+        exactScroll = Math.max(0, targetPos);
+        destViewport.scrollTo({ left: exactScroll, behavior: "smooth" });
+      });
+    }
+
+    if (nextBtn) {
+      nextBtn.addEventListener("click", function () {
+        const halfWidth = destTrack.scrollWidth / 2;
+        let currentPos = destViewport.scrollLeft;
+        if (currentPos + 324 >= halfWidth && halfWidth > destViewport.clientWidth) {
+          currentPos = currentPos - halfWidth;
+          destViewport.scrollLeft = currentPos;
+        }
+        exactScroll = currentPos + 324;
+        destViewport.scrollTo({ left: exactScroll, behavior: "smooth" });
+      });
+    }
+
+    updatePauseButton();
+    window.requestAnimationFrame(stepAutoscroll);
+  }
+
+  // Directory Filter Chips, Search & Sort Controls (/hotels, /restaurants, /places)
   const dirControls = document.getElementById("directoryControls");
   const dirGrid = document.getElementById("directoryGrid");
   if (dirControls && dirGrid) {
     let activeFilter = "all";
     const sortSelect = document.getElementById("directorySort");
+    const searchInput = document.getElementById("directorySearch");
+    const emptyState = document.getElementById("directoryEmptyState");
     const items = Array.from(dirGrid.querySelectorAll(".js-dir-item"));
 
     function applyDirectoryFilters() {
       const sortMode = sortSelect ? sortSelect.value : "priority";
+      const query = searchInput ? (searchInput.value || "").trim().toLowerCase() : "";
       const sorted = [...items].sort((a, b) => {
         if (sortMode === "price-asc") {
           return Number(a.dataset.price || 0) - Number(b.dataset.price || 0);
@@ -103,12 +345,19 @@
         return Number(a.dataset.priority || 99) - Number(b.dataset.priority || 99);
       });
 
+      let visibleCount = 0;
       sorted.forEach((el) => {
         const tags = (el.dataset.tags || "").split(",").filter(Boolean);
-        const visible = activeFilter === "all" || tags.includes(activeFilter);
+        const matchesFilter = activeFilter === "all" || tags.includes(activeFilter);
+        const matchesQuery = !query || (el.textContent || "").toLowerCase().includes(query);
+        const visible = matchesFilter && matchesQuery;
+        if (visible) visibleCount += 1;
         el.classList.toggle("d-none", !visible);
         dirGrid.appendChild(el);
       });
+      if (emptyState) {
+        emptyState.classList.toggle("d-none", visibleCount > 0);
+      }
     }
 
     dirControls.querySelectorAll(".tl-filter-chip").forEach((chip) => {
@@ -122,6 +371,9 @@
 
     if (sortSelect) {
       sortSelect.addEventListener("change", applyDirectoryFilters);
+    }
+    if (searchInput) {
+      searchInput.addEventListener("input", applyDirectoryFilters);
     }
   }
 
@@ -157,19 +409,23 @@
 
         return `
           <div class="col-md-6">
-            <div class="bt-option-card p-3 ${isSel ? "is-selected" : ""}" data-select-transport="${t.transport_id}">
-              <div class="d-flex justify-content-between align-items-start mb-2">
+            <div class="bt-option-card p-3 d-flex flex-column ${isSel ? "is-selected" : ""}" data-select-transport="${t.transport_id}">
+              <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
                 <span class="badge ${badgeClass}">${escapeHtml(t.transport_type)}</span>
                 <div class="text-end">
                   <div class="fw-bold tabular-nums">${formatINR(tCost)}</div>
                   <small class="text-muted">${formulaSub}</small>
                 </div>
               </div>
-              <h3 class="h6 fw-bold mb-1">${escapeHtml(t.operator_name)}</h3>
-              <div class="small text-secondary mb-3">
-                Dep ${escapeHtml(t.departure)} · Arr ${escapeHtml(t.arrival)} · ${escapeHtml(t.duration)}
+              <h3 class="h6 fw-bold mb-2 bt-card-title">${escapeHtml(t.operator_name)}</h3>
+              <div class="bt-route-track text-secondary mb-3 tabular-nums">
+                <span class="fw-semibold text-dark">${escapeHtml(t.departure)}</span>
+                <span class="bt-route-line"></span>
+                <span class="text-muted" style="font-size:0.72rem;">${escapeHtml(t.duration)}</span>
+                <span class="bt-route-line"></span>
+                <span class="fw-semibold text-dark">${escapeHtml(t.arrival)}</span>
               </div>
-              <form method="post" action="/recalculate">
+              <form method="post" action="/recalculate" class="mt-auto">
                 <input type="hidden" name="csrf_token" value="${escapeHtml(getCsrfToken())}">
                 <input type="hidden" name="transport_id" value="${t.transport_id}">
                 <button type="submit"
@@ -204,17 +460,17 @@
                 <img src="${escapeHtml(h.image)}" alt="${escapeHtml(h.hotel_name)} — ${escapeHtml(h.category)} stay">
               </div>
               <div class="p-3 d-flex flex-column flex-grow-1">
-                <div class="d-flex justify-content-between align-items-center mb-1">
-                  <span class="small text-muted">${escapeHtml(h.category)}</span>
-                  <span class="small fw-semibold text-nowrap ms-2">★ ${escapeHtml(h.rating)}</span>
+                <div class="bt-card-meta-row">
+                  <span class="bt-meta-cat" title="${escapeHtml(h.category)}">${escapeHtml(h.category)}</span>
+                  <span class="bt-rating-pill tabular-nums">★ ${escapeHtml(h.rating)}</span>
                 </div>
-                <h3 class="h6 fw-bold mb-1">${escapeHtml(h.hotel_name)}</h3>
+                <h3 class="h6 fw-bold bt-card-title">${escapeHtml(h.hotel_name)}</h3>
                 <div class="small text-secondary mb-2">${escapeHtml(h.location)}</div>
-                <div class="small text-muted mb-2 flex-grow-1">
+                <div class="small text-muted mb-3 flex-grow-1">
                   <div>${escapeHtml(h.facilities)}</div>
                   <div class="mt-1">Cap: ${h.persons_per_room} guests/room → <strong>${rooms} room(s)</strong></div>
                 </div>
-                <div class="pt-2 border-top mb-2">
+                <div class="pt-2 border-top mb-2 mt-auto">
                   <div class="fw-bold tabular-nums">${formatINR(total)} <span class="small fw-normal text-muted">total</span></div>
                   <div class="small text-muted tabular-nums">${formatINR(h.price_per_night)}/night × ${rooms} × ${nights}n</div>
                 </div>
@@ -250,19 +506,19 @@
           <div class="col-md-4">
             <div class="bt-option-card d-flex flex-column ${isSel ? "is-selected" : ""}" data-select-restaurant="${r.restaurant_id}">
               <div class="bt-option-img">
-                <img src="${escapeHtml(r.image)}" alt="${escapeHtml(r.restaurant_name)} — ${escapeHtml(r.cuisine)}">
+                <img src="${escapeHtml(r.image)}?v=20261223b" alt="${escapeHtml(r.restaurant_name)} — ${escapeHtml(r.cuisine)}">
               </div>
               <div class="p-3 d-flex flex-column flex-grow-1">
-                <div class="d-flex justify-content-between align-items-center mb-1">
-                  <span class="small text-muted">${escapeHtml(r.cuisine)}</span>
-                  <span class="small fw-semibold text-nowrap ms-2">★ ${escapeHtml(r.rating)}</span>
+                <div class="bt-card-meta-row">
+                  <span class="bt-meta-cat" title="${escapeHtml(r.cuisine)}">${escapeHtml(r.cuisine)}</span>
+                  <span class="bt-rating-pill tabular-nums">★ ${escapeHtml(r.rating)}</span>
                 </div>
-                <h3 class="h6 fw-bold mb-1">${escapeHtml(r.restaurant_name)}</h3>
-                <div class="small text-secondary mb-2 flex-grow-1">
+                <h3 class="h6 fw-bold bt-card-title">${escapeHtml(r.restaurant_name)}</h3>
+                <div class="small text-secondary mb-3 flex-grow-1">
                   <div>${escapeHtml(r.meal_type)}</div>
                   <div class="text-muted">${escapeHtml(r.location)}</div>
                 </div>
-                <div class="pt-2 border-top mb-2">
+                <div class="pt-2 border-top mb-2 mt-auto">
                   <div class="fw-bold tabular-nums">${formatINR(total)} <span class="small fw-normal text-muted">total</span></div>
                   <div class="small text-muted tabular-nums">${formatINR(r.price_per_person)}/person/day</div>
                 </div>
@@ -295,12 +551,14 @@
         const lCost = (Number(l.minimum_fare) + Number(l.per_km_charge) * 15) * days;
         return `
           <div class="col-md-4">
-            <div class="bt-option-card p-3 ${isSel ? "is-selected" : ""}" data-select-local="${l.local_transport_id}">
-              <div class="fw-bold mb-1">${escapeHtml(l.transport_type)}</div>
-              <div class="small text-muted mb-2">
+            <div class="bt-option-card p-3 d-flex flex-column ${isSel ? "is-selected" : ""}" data-select-local="${l.local_transport_id}">
+              <div class="fw-bold mb-1 bt-card-title">${escapeHtml(l.transport_type)}</div>
+              <div class="small text-muted mb-3 flex-grow-1 tabular-nums">
                 Base ${formatINR(l.minimum_fare)} + ${formatINR(l.per_km_charge)}/km
               </div>
-              <div class="fw-bold tabular-nums mb-2">${formatINR(lCost)} est.</div>
+              <div class="pt-2 border-top mb-2 mt-auto">
+                <div class="fw-bold tabular-nums">${formatINR(lCost)} <span class="small fw-normal text-muted">est.</span></div>
+              </div>
               <form method="post" action="/recalculate">
                 <input type="hidden" name="csrf_token" value="${escapeHtml(getCsrfToken())}">
                 <input type="hidden" name="local_transport_id" value="${l.local_transport_id}">
@@ -388,6 +646,17 @@
     const statusDetail = document.getElementById("budgetStatusDetail");
     const mobileStatus = document.getElementById("mobile-status");
     const altSection = document.getElementById("cheaperAlternativesBox");
+    const usedPctEl = document.getElementById("budgetUsedPct");
+    const meterFillEl = document.getElementById("budgetMeterFill");
+
+    if (usedPctEl && meterFillEl) {
+      const rawPct = b.budget > 0 ? Math.round((Number(b.total_cost) / Number(b.budget)) * 100) : 100;
+      const fillPct = Math.min(100, Math.max(0, rawPct));
+      usedPctEl.textContent = `${rawPct}%`;
+      meterFillEl.style.width = `${fillPct}%`;
+      meterFillEl.classList.remove("affordable", "over-budget");
+      meterFillEl.classList.add(b.is_affordable ? "affordable" : "over-budget");
+    }
 
     if (banner && statusTitle && statusDetail) {
       banner.classList.remove("affordable", "over-budget");
@@ -425,6 +694,17 @@
       }
     }
 
+    const rtToggleEl = document.getElementById("roundTripToggle");
+    if (rtToggleEl) {
+      const isRt = Boolean(b.round_trip);
+      rtToggleEl.checked = isRt;
+      if (isRt) {
+        rtToggleEl.setAttribute("checked", "");
+      } else {
+        rtToggleEl.removeAttribute("checked");
+      }
+    }
+
     if (data.selected_transport && Array.isArray(data.all_transports)) {
       renderTransportCards(data.all_transports, data.selected_transport.transport_id, plan, b.round_trip);
     }
@@ -443,12 +723,16 @@
       itinContainer.innerHTML = data.itinerary
         .map(
           (day) => `
-          <div class="bt-itinerary-day mb-4">
-            <div class="bt-eyebrow">Day ${day.day}</div>
-            <h5 class="h6 fw-bold mb-2">${escapeHtml(day.title)}</h5>
-            <ul class="mb-0 ps-3 small text-secondary">
-              ${day.activities.map((a) => `<li class="mb-1">${escapeHtml(a)}</li>`).join("")}
-            </ul>
+          <div class="bt-itinerary-day mb-3">
+            <div class="bt-day-card">
+              <div class="d-flex align-items-center gap-2 mb-2">
+                <span class="badge text-bg-dark">Day ${day.day}</span>
+                <h5 class="h6 fw-bold mb-0">${escapeHtml(day.title)}</h5>
+              </div>
+              <ul class="mb-0 ps-3 small text-secondary">
+                ${day.activities.map((a) => `<li class="mb-1">${escapeHtml(a)}</li>`).join("")}
+              </ul>
+            </div>
           </div>`
         )
         .join("");
@@ -556,9 +840,9 @@
       const people = Number(document.getElementById("inlinePeople").value);
       const days = Number(document.getElementById("inlineDays").value);
       const budget = Number(document.getElementById("inlineBudget").value);
-      if (!Number.isInteger(people) || people <= 0 || !Number.isInteger(days) || days <= 0 || !Number.isFinite(budget) || budget <= 0) {
+      if (!Number.isInteger(people) || people <= 0 || people > 30 || !Number.isInteger(days) || days <= 0 || days > 30 || !Number.isFinite(budget) || budget <= 0 || budget > 10000000) {
         if (inlineErr) {
-          inlineErr.textContent = "Please enter positive values for travellers, days, and budget.";
+          inlineErr.textContent = "Please enter travellers (1–30), days (1–30), and a positive budget up to INR 10,000,000.";
           inlineErr.classList.remove("d-none");
         }
         return;

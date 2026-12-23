@@ -3,28 +3,27 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="TripLedger is a transparent, rule-based travel planning and cost estimation platform. Know what your Indian trip costs before you pack.">
+  <meta name="description" content="Tripora — Plan, Explore, Travel. A transparent, rule-based travel planning and cost estimation platform for Indian trips in INR.">
   <meta name="theme-color" content="#1B4332">
   <meta name="csrf-token" content="{{ csrf_token() }}">
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231B4332'/%3E%3Cpath d='M10 9.5h11M10 14h9M15 9.5c2.4 0 3.8 1.2 3.8 3.1 0 1.9-1.4 3.1-3.8 3.1h-3.6l6.8 7.8' fill='none' stroke='%23FAF7F2' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='24.5' cy='7.5' r='2.4' fill='%23B85D43'/%3E%3C/svg%3E">
-  <title>{% block title %}TripLedger — Smart Travel Planning &amp; Cost Estimation{% endblock %}</title>
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/tripora-icon.png') }}">
+  <title>{% block title %}Tripora — Plan · Explore · Travel{% endblock %}</title>
+  <!-- Google Fonts & Bootstrap -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v='20261223h') }}">
 </head>
-<body>
+<body class="d-flex flex-column min-vh-100">
+  <div class="bt-top-accent no-print"></div>
   <a class="visually-hidden-focusable position-absolute top-0 start-0 m-2 px-3 py-2 btn btn-sm btn-forest z-3" href="#mainContent">Skip to main content</a>
-  <nav class="navbar navbar-expand-lg bt-navbar" aria-label="Main navigation">
-    <div class="container">
-      <a class="bt-brand" href="{{ url_for('main.index') }}" aria-label="TripLedger Home">
-        <svg class="bt-logo-svg" width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
-          <rect width="32" height="32" rx="6" fill="#1B4332"/>
-          <path d="M10 9.5h11M10 14h9M15 9.5c2.4 0 3.8 1.2 3.8 3.1 0 1.9-1.4 3.1-3.8 3.1h-3.6l6.8 7.8" fill="none" stroke="#FAF7F2" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
-          <circle cx="24.5" cy="7.5" r="2.4" fill="#B85D43"/>
-        </svg>
-        <span class="bt-brand-wordmark">Trip<span class="bt-brand-accent">Ledger</span></span>
+  <nav class="navbar navbar-expand-lg navbar-dark bt-navbar sticky-top no-print" aria-label="Main navigation">
+    <div class="container-xxl">
+      <a class="bt-brand" href="{{ url_for('main.index') }}" aria-label="Tripora Home">
+        <span class="bt-nav-logo-pill">
+          <img src="{{ url_for('static', filename='images/tripora-logo.png') }}" alt="Tripora — Plan, Explore, Travel" class="bt-navbar-logo">
+        </span>
       </a>
       <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
         <span class="navbar-toggler-icon"></span>
@@ -53,16 +52,19 @@
           </li>
           {% endif %}
         </ul>
-        <div class="d-flex align-items-center gap-2 mt-2 mt-lg-0 pb-2 pb-lg-0">
+        <div class="d-flex align-items-center gap-2 mt-2 mt-lg-0 pt-2 pt-lg-0 border-top border-secondary-subtle border-lg-0 pb-1 pb-lg-0">
           {% if current_user %}
-          <span class="small text-muted d-none d-md-inline me-1">{{ current_user.name }}</span>
+          <span class="bt-user-chip d-none d-md-inline-flex align-items-center gap-2 me-1">
+            <span class="bt-user-avatar" aria-hidden="true">{{ current_user.name[:1]|upper }}</span>
+            <span>{{ current_user.name }}</span>
+          </span>
           <form method="post" action="{{ url_for('auth.logout') }}" class="m-0">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <button type="submit" class="btn btn-sm btn-outline-forest">Log Out</button>
+            <button type="submit" class="btn btn-sm bt-nav-btn-outline">Log Out</button>
           </form>
           {% else %}
-          <a href="{{ url_for('auth.login') }}" class="btn btn-sm btn-outline-forest">Log In</a>
-          <a href="{{ url_for('auth.register') }}" class="btn btn-sm btn-forest">Register</a>
+          <a href="{{ url_for('auth.login') }}" class="btn btn-sm bt-nav-btn-outline">Log In</a>
+          <a href="{{ url_for('auth.register') }}" class="btn btn-sm btn-terracotta">Register</a>
           {% endif %}
         </div>
       </div>
@@ -82,58 +84,60 @@
     {% endif %}
   {% endwith %}
 
-  <main id="mainContent">
+  <main id="mainContent" class="flex-grow-1">
     {% block content %}{% endblock %}
   </main>
 
   <footer class="bt-footer" aria-label="Project footer">
     <div class="container">
-      <div class="row g-4">
+      <div class="row g-4 align-items-start">
         <div class="col-lg-5">
-          <div class="d-flex align-items-center gap-2 mb-2">
-            <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true">
-              <rect width="32" height="32" rx="6" fill="#FAF7F2"/>
-              <path d="M10 9.5h11M10 14h9M15 9.5c2.4 0 3.8 1.2 3.8 3.1 0 1.9-1.4 3.1-3.8 3.1h-3.6l6.8 7.8" fill="none" stroke="#1B4332" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
-              <circle cx="24.5" cy="7.5" r="2.4" fill="#B85D43"/>
-            </svg>
-            <span class="font-serif fs-5 fw-bold text-white">TripLedger</span>
+          <div class="mb-3">
+            <span class="bt-footer-logo-wrap">
+              <img src="{{ url_for('static', filename='images/tripora-logo.png') }}" alt="Tripora — Plan, Explore, Travel" class="bt-footer-logo" loading="lazy" decoding="async">
+            </span>
           </div>
           <p class="small mb-2" style="color:#dce6df;">
-            Know what your trip costs before you pack. A deterministic, database-driven travel planning and cost estimation platform built with Python, Flask, MySQL, Bootstrap 5, and Google Maps Platform. No AI or machine learning is used in cost calculation.
+            Plan · Explore · Travel. Know what your trip costs before you pack. A deterministic, database-driven travel planning and cost estimation platform built with Python, Flask, MySQL, Bootstrap 5, and Google Maps Platform. No AI or machine learning is used in cost calculation.
           </p>
           <p class="small mb-0" style="color:#b8cabf;">
             Disclaimer: All transport fares, hotel tariffs, restaurant meal rates, and attraction entry fees displayed are stored estimated/reference values, not live booking quotes.
           </p>
         </div>
-        <div class="col-lg-3 col-md-6">
-          <h6 class="text-white fw-semibold mb-2">Navigation</h6>
-          <ul class="list-unstyled small mb-0">
-            <li class="mb-1"><a href="{{ url_for('main.index') }}">Plan a New Trip</a></li>
+        <div class="col-lg-3 col-sm-6">
+          <h6 class="text-white fw-semibold text-uppercase small mb-3" style="letter-spacing:0.08em;">Navigation</h6>
+          <ul class="list-unstyled small mb-0 bt-footer-links">
+            <li class="mb-2"><a href="{{ url_for('main.index') }}">Plan a New Trip</a></li>
             {% if has_active_plan %}
-            <li class="mb-1"><a href="{{ url_for('main.results') }}">Active Trip Dashboard</a></li>
+            <li class="mb-2"><a href="{{ url_for('main.results') }}">Active Trip Dashboard</a></li>
+            <li class="mb-2"><a href="{{ url_for('main.trip_plan') }}">Printable Itinerary</a></li>
             {% endif %}
-            <li class="mb-1"><a href="{{ url_for('auth.login') }}">Traveller Account</a></li>
+            <li class="mb-2"><a href="{{ url_for('auth.login') }}">Traveller Account</a></li>
             <li><a href="{{ url_for('admin.dashboard') }}">Admin Reference Data</a></li>
           </ul>
         </div>
-        <div class="col-lg-4 col-md-6">
-          <h6 class="text-white fw-semibold mb-2">Project Attribution</h6>
-          <p class="small mb-1" style="color:#dce6df;">
+        <div class="col-lg-4 col-sm-6">
+          <h6 class="text-white fw-semibold text-uppercase small mb-3" style="letter-spacing:0.08em;">Project Attribution</h6>
+          <p class="small mb-2" style="color:#dce6df;">
             Built on the BudgetTrip Architecture · Dept. of CSE (AI &amp; ML), Sri Venkateswara College of Engineering, Tirupati
           </p>
           <p class="small mb-1" style="color:#b8cabf;">
             Team 5: M. Koteswara Rao, N. Navadeep, K. Bharath, M. Sai Charan
           </p>
           <p class="small mb-0" style="color:#b8cabf;">
-            Guide: Dr. A. Revathi · Contact: support@tripledger.in
+            Guide: Dr. A. Revathi · Contact: support@tripora.in
           </p>
         </div>
+      </div>
+      <div class="bt-footer-bottom d-flex flex-wrap justify-content-between align-items-center gap-2 small">
+        <span>Tripora · Deterministic INR Travel Cost Planner</span>
+        <a href="#mainContent" class="bt-back-top">Back to top ↑</a>
       </div>
     </div>
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
-  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/app.js', v='20261223h') }}"></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>
