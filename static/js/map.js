@@ -13,6 +13,15 @@
   let directionsRenderer = null;
   let fallbackPolyline = null;
 
+  function escapeHtml(text) {
+    return String(text || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
   function renderFallbackMap(container, payload) {
     if (!container || !payload) return;
     const src = payload.source;
@@ -32,9 +41,9 @@
         return `
           <div class="d-flex justify-content-between align-items-start py-2 border-bottom">
             <div>
-              <span class="bt-badge-ref me-2">${badgeLabel}</span>
-              <strong class="small">${m.title}</strong>
-              <div class="small text-muted">${m.subtitle}</div>
+              <span class="bt-badge-ref me-2">${escapeHtml(badgeLabel)}</span>
+              <strong class="small">${escapeHtml(m.title)}</strong>
+              <div class="small text-muted">${escapeHtml(m.subtitle)}</div>
             </div>
             <span class="small text-muted tabular-nums text-nowrap ms-2">${Number(m.lat).toFixed(3)}, ${Number(m.lng).toFixed(3)}</span>
           </div>`;
@@ -46,7 +55,7 @@
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
           <div>
             <div class="bt-eyebrow">Route & Location Overview</div>
-            <h4 class="h6 mb-0">${src.name} to ${dest.name}</h4>
+            <h4 class="h6 mb-0">${escapeHtml(src.name)} to ${escapeHtml(dest.name)}</h4>
           </div>
           <a href="${gmapsLink}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-forest">
             Open Route in Google Maps ↗
@@ -54,11 +63,11 @@
         </div>
 
         <div class="bt-corridor-line mb-3">
-          <div class="small fw-semibold">${src.name}</div>
+          <div class="small fw-semibold">${escapeHtml(src.name)}</div>
           <div class="bt-corridor-track"></div>
-          <div class="small fw-semibold text-nowrap">${payload.distance_km} km · ${payload.estimated_duration}</div>
+          <div class="small fw-semibold text-nowrap">${escapeHtml(payload.distance_km)} km · ${escapeHtml(payload.estimated_duration)}</div>
           <div class="bt-corridor-track"></div>
-          <div class="small fw-semibold">${dest.name}</div>
+          <div class="small fw-semibold">${escapeHtml(dest.name)}</div>
         </div>
 
         <div class="mb-3">
@@ -114,8 +123,8 @@
       marker.addListener("click", () => {
         infoWindow.setContent(
           `<div style="font-family: DM Sans, sans-serif; max-width: 220px;">
-            <strong style="color:#1F2421;">${item.title}</strong>
-            <div style="font-size:12px; color:#5A625C; margin-top:4px;">${item.subtitle}</div>
+            <strong style="color:#1F2421;">${escapeHtml(item.title)}</strong>
+            <div style="font-size:12px; color:#5A625C; margin-top:4px;">${escapeHtml(item.subtitle)}</div>
           </div>`
         );
         infoWindow.open(mapInstance, marker);

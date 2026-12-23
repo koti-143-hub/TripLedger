@@ -115,7 +115,7 @@ def create_app(test_config: dict | None = None) -> Flask:
                 "error.html",
                 code=503,
                 title="Database Connection Unavailable",
-                message="BudgetTrip could not reach the MySQL database. Verify MySQL is running, budgettrip.sql is imported, and environment configuration is valid.",
+                message="Tripora could not reach the MySQL database. Verify MySQL is running, budgettrip.sql is imported, and environment configuration is valid.",
             ),
             503,
         )

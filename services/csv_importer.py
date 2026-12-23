@@ -3,6 +3,7 @@
 import csv
 import io
 import os
+from typing import Any
 from db import fetch_all
 
 
@@ -17,11 +18,19 @@ EXPORTABLE_TABLES = {
 }
 
 
+def _sanitize_csv_cell(value: Any) -> Any:
+    """Neutralize spreadsheet formula injection on string cells."""
+    if isinstance(value, str) and value and value[0] in {"=", "+", "-", "@", "\t", "\r"}:
+        return "'" + value
+    return value
+
+
 def export_table_csv(table_name: str) -> str:
     """Return a CSV string for an allowed reference table using Pandas (with stdlib fallback)."""
     if table_name not in EXPORTABLE_TABLES:
         raise ValueError(f"Unsupported export table: {table_name}")
-    rows = fetch_all(EXPORTABLE_TABLES[table_name])
+    raw_rows = fetch_all(EXPORTABLE_TABLES[table_name])
+    rows = [{k: _sanitize_csv_cell(v) for k, v in row.items()} for row in raw_rows]
     os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
     os.environ.setdefault("OMP_NUM_THREADS", "1")
     try:

@@ -32,12 +32,20 @@ def _cached(key: tuple[Any, ...], loader: Callable[[], Any]) -> Any:
         return loader()
 
     now = time.monotonic()
+    stale_val = None
     with _cache_lock:
         entry = _catalog_cache.get(key)
-        if entry is not None and (now - entry[0]) < _CACHE_TTL_SECONDS:
-            return _clone_cached(entry[1])
+        if entry is not None:
+            if (now - entry[0]) < _CACHE_TTL_SECONDS:
+                return _clone_cached(entry[1])
+            stale_val = entry[1]
 
-    value = loader()
+    try:
+        value = loader()
+    except Exception:
+        if stale_val is not None:
+            return _clone_cached(stale_val)
+        raise
     with _cache_lock:
         _catalog_cache[key] = (time.monotonic(), value)
     return _clone_cached(value)

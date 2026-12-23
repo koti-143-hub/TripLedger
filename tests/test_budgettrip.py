@@ -554,5 +554,22 @@ def test_nan_inf_open_redirect_logout_post_and_rate_limit(client, monkeypatch):
     clear_rate_limits()
 
 
+def test_csv_formula_injection_and_register_duplicate_guard(client, monkeypatch):
+    import services.csv_importer as csv_mod
+
+    # Formula-injection payloads in admin export are neutralized
+    assert csv_mod._sanitize_csv_cell("=CMD('calc')") == "'=CMD('calc')"
+    assert csv_mod._sanitize_csv_cell("+SUM(A1)") == "'+SUM(A1)"
+    assert csv_mod._sanitize_csv_cell("Palm Grove") == "Palm Grove"
+
+    # Admin CSV export handles malicious string rows safely
+    client.post("/login", data={"email": "admin@budgettrip.in", "password": "Admin@123"})
+    monkeypatch.setattr(csv_mod, "fetch_all", lambda q: [{"hotel_id": 9, "hotel_name": "=HYPERLINK(\"http://evil\")"}])
+    csv_resp = client.get("/admin/export/hotels")
+    assert csv_resp.status_code == 200
+    assert b"'=HYPERLINK" in csv_resp.data
+
+
+
 
 

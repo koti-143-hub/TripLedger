@@ -14,6 +14,10 @@ def is_rate_limited(key: str, max_requests: int = 15, window_seconds: int = 300)
     now = time.monotonic()
     cutoff = now - window_seconds
     with _LOCK:
+        if len(_BUCKETS) > 1000:
+            stale = [k for k, d in _BUCKETS.items() if not d or d[-1] < cutoff]
+            for k in stale:
+                del _BUCKETS[k]
         dq = _BUCKETS[key]
         while dq and dq[0] < cutoff:
             dq.popleft()

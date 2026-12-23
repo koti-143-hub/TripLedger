@@ -4,6 +4,7 @@ from functools import wraps
 import secrets
 from urllib.parse import urlparse
 from flask import Blueprint, current_app, flash, redirect, render_template, request, session, url_for
+from mysql.connector import Error as MySQLError
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from db import execute_write, fetch_one
@@ -64,10 +65,17 @@ def register():
             return render_template("auth/register.html", form_data=request.form), 409
 
         password_hash = generate_password_hash(cleaned["password"], method="pbkdf2:sha256")
-        user_id = execute_write(
-            "INSERT INTO users (name, email, password, phone, role) VALUES (%s, %s, %s, %s, 'user')",
-            (cleaned["name"], cleaned["email"], password_hash, cleaned["phone"]),
-        )
+        try:
+            user_id = execute_write(
+                "INSERT INTO users (name, email, password, phone, role) VALUES (%s, %s, %s, %s, 'user')",
+                (cleaned["name"], cleaned["email"], password_hash, cleaned["phone"]),
+            )
+        except MySQLError as exc:
+            if getattr(exc, "errno", None) == 1062:
+                flash("An account with that email address already exists. Please log in.", "warning")
+                return render_template("auth/register.html", form_data=request.form), 409
+            flash("Unable to complete registration right now. Please try again.", "danger")
+            return render_template("auth/register.html", form_data=request.form), 500
         session["_csrf_token"] = secrets.token_urlsafe(32)
         session["user_id"] = user_id
         session["user_name"] = cleaned["name"]

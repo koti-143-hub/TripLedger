@@ -313,10 +313,10 @@ def add_restaurant():
     rating, rt_err = parse_positive_float(request.form.get("rating", 4.3), "Rating")
     location = request.form.get("location", "").strip()
     priority, pri_err = parse_positive_int(request.form.get("priority", 4), "Priority")
-    lat, _ = parse_positive_float(request.form.get("latitude", 15.5), "Latitude", allow_zero=True)
-    lng, _ = parse_positive_float(request.form.get("longitude", 73.8), "Longitude", allow_zero=True)
+    lat, lat_err = parse_positive_float(request.form.get("latitude", 15.5), "Latitude", allow_zero=True)
+    lng, lng_err = parse_positive_float(request.form.get("longitude", 73.8), "Longitude", allow_zero=True)
 
-    if any([d_err, pr_err, rt_err, pri_err]) or not name or not cuisine or not meal_type or not location:
+    if any([d_err, pr_err, rt_err, pri_err, lat_err, lng_err]) or not name or not cuisine or not meal_type or not location:
         flash("Please provide valid restaurant details.", "danger")
         return redirect(url_for("admin.dashboard", tab="restaurants"))
 
@@ -370,10 +370,10 @@ def add_place():
     location = request.form.get("location", "").strip()
     priority, pri_err = parse_positive_int(request.form.get("priority", 4), "Priority")
     description = request.form.get("description", "").strip()
-    lat, _ = parse_positive_float(request.form.get("latitude", 15.5), "Latitude", allow_zero=True)
-    lng, _ = parse_positive_float(request.form.get("longitude", 73.8), "Longitude", allow_zero=True)
+    lat, lat_err = parse_positive_float(request.form.get("latitude", 15.5), "Latitude", allow_zero=True)
+    lng, lng_err = parse_positive_float(request.form.get("longitude", 73.8), "Longitude", allow_zero=True)
 
-    if any([d_err, fee_err, rt_err, pri_err]) or not name or not category or not duration or not location:
+    if any([d_err, fee_err, rt_err, pri_err, lat_err, lng_err]) or not name or not category or not duration or not location:
         flash("Please provide valid tourist attraction details.", "danger")
         return redirect(url_for("admin.dashboard", tab="places"))
 
