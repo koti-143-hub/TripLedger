@@ -84,6 +84,27 @@ a:hover {
   padding: 0.65rem 0;
 }
 
+@media (min-width: 1200px) {
+  .bt-navbar-inner {
+    padding-left: 0.9rem !important;
+    padding-right: 1.5rem !important;
+  }
+  .bt-nav-brand-wrap {
+    width: 186px;
+    flex-shrink: 0;
+  }
+}
+
+.bt-nav-actions {
+  border-top: 0;
+}
+
+@media (max-width: 991.98px) {
+  .bt-nav-actions {
+    border-top: 1px solid rgba(255, 255, 255, 0.16);
+  }
+}
+
 .bt-user-chip {
   background-color: rgba(255, 255, 255, 0.12);
   border: 1px solid rgba(255, 255, 255, 0.22);
@@ -189,6 +210,16 @@ a:hover {
   background-color: rgba(255, 255, 255, 0.14);
   color: #ffffff;
   border-color: #ffffff;
+}
+
+@media (min-width: 1200px) {
+  .bt-nav-link {
+    padding-left: 0.65rem !important;
+    padding-right: 0.65rem !important;
+  }
+  .bt-nav-links-list {
+    margin-left: calc(1.5rem - 0.65rem);
+  }
 }
 
 @media (max-width: 991.98px) {
