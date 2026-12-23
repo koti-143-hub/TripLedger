@@ -233,7 +233,7 @@
     }
   });
 
-  // Popular Destinations Seamless Autoscroll Carousel
+  // Popular Destinations GPU-Composited Autoscroll Carousel
   const destViewport = document.getElementById("popularDestViewport");
   const destTrack = document.getElementById("popularDestTrack");
   if (destViewport && destTrack) {
@@ -243,9 +243,29 @@
     const pauseIcon = document.getElementById("carouselPauseIcon");
     const prefersReduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let userPaused = prefersReduced;
-    let hoverPaused = false;
-    let exactScroll = destViewport.scrollLeft;
-    let lastTs = null;
+
+    function getCurrentMarqueeOffset() {
+      const style = window.getComputedStyle(destTrack);
+      const transformVal = style.transform || "";
+      if (transformVal && transformVal !== "none") {
+        try {
+          const matrix = new DOMMatrixReadOnly(transformVal);
+          return Math.max(0, Math.round(-matrix.m41));
+        } catch (e) {
+          return 0;
+        }
+      }
+      return destViewport.scrollLeft;
+    }
+
+    function switchToManualMode() {
+      if (!destTrack.classList.contains("is-manual")) {
+        const offset = getCurrentMarqueeOffset();
+        destTrack.classList.add("is-manual");
+        destViewport.classList.remove("is-marquee-active");
+        destViewport.scrollLeft = offset;
+      }
+    }
 
     function updatePauseButton() {
       if (!pauseBtn || !pauseIcon) return;
@@ -256,70 +276,62 @@
         : '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>';
     }
 
-    function stepAutoscroll(ts) {
-      if (lastTs === null) lastTs = ts;
-      const dt = Math.min(80, Math.max(0, ts - lastTs));
-      lastTs = ts;
-      if (!userPaused && !hoverPaused) {
-        const halfWidth = destTrack.scrollWidth / 2;
-        if (halfWidth > destViewport.clientWidth) {
-          exactScroll += (dt / 1000) * 38;
-          if (exactScroll >= halfWidth) {
-            exactScroll -= halfWidth;
-          }
-          destViewport.scrollLeft = Math.round(exactScroll);
-        }
+    function applyCarouselState() {
+      if (userPaused) {
+        destTrack.classList.add("is-paused");
       } else {
-        exactScroll = destViewport.scrollLeft;
+        destTrack.classList.remove("is-paused");
+        if (destTrack.classList.contains("is-manual")) {
+          destViewport.scrollLeft = 0;
+          destTrack.classList.remove("is-manual");
+          destViewport.classList.add("is-marquee-active");
+        }
       }
-      window.requestAnimationFrame(stepAutoscroll);
+      updatePauseButton();
     }
 
-    destViewport.addEventListener("mouseenter", () => { hoverPaused = true; });
-    destViewport.addEventListener("mouseleave", () => { hoverPaused = false; exactScroll = destViewport.scrollLeft; });
-    destViewport.addEventListener("focusin", () => { hoverPaused = true; });
-    destViewport.addEventListener("focusout", () => { hoverPaused = false; exactScroll = destViewport.scrollLeft; });
-    destViewport.addEventListener("touchstart", () => { hoverPaused = true; }, { passive: true });
-    destViewport.addEventListener("touchend", () => {
-      exactScroll = destViewport.scrollLeft;
-      window.setTimeout(() => { hoverPaused = false; }, 1800);
-    }, { passive: true });
+    if (!prefersReduced) {
+      destViewport.classList.add("is-marquee-active");
+    } else {
+      destTrack.classList.add("is-manual");
+    }
+
+    destViewport.addEventListener("touchstart", switchToManualMode, { passive: true });
 
     if (pauseBtn) {
       pauseBtn.addEventListener("click", function () {
         userPaused = !userPaused;
-        exactScroll = destViewport.scrollLeft;
-        updatePauseButton();
+        applyCarouselState();
       });
     }
 
     if (prevBtn) {
       prevBtn.addEventListener("click", function () {
+        switchToManualMode();
         const halfWidth = destTrack.scrollWidth / 2;
         let targetPos = destViewport.scrollLeft - 324;
         if (targetPos < 0 && halfWidth > destViewport.clientWidth) {
-          targetPos = halfWidth + targetPos;
+          destViewport.scrollLeft = destViewport.scrollLeft + halfWidth;
+          targetPos = destViewport.scrollLeft - 324;
         }
-        exactScroll = Math.max(0, targetPos);
-        destViewport.scrollTo({ left: exactScroll, behavior: "smooth" });
+        destViewport.scrollTo({ left: Math.max(0, targetPos), behavior: "smooth" });
       });
     }
 
     if (nextBtn) {
       nextBtn.addEventListener("click", function () {
+        switchToManualMode();
         const halfWidth = destTrack.scrollWidth / 2;
         let currentPos = destViewport.scrollLeft;
         if (currentPos + 324 >= halfWidth && halfWidth > destViewport.clientWidth) {
           currentPos = currentPos - halfWidth;
           destViewport.scrollLeft = currentPos;
         }
-        exactScroll = currentPos + 324;
-        destViewport.scrollTo({ left: exactScroll, behavior: "smooth" });
+        destViewport.scrollTo({ left: currentPos + 324, behavior: "smooth" });
       });
     }
 
     updatePauseButton();
-    window.requestAnimationFrame(stepAutoscroll);
   }
 
   // Directory Filter Chips, Search & Sort Controls (/hotels, /restaurants, /places)

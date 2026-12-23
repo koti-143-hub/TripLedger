@@ -1488,7 +1488,7 @@ select.form-select::picker-icon {
   }
 }
 
-/* Popular Destinations Horizontal Autoscroll Strip */
+/* Popular Destinations Horizontal Autoscroll Strip (GPU-composited) */
 .bt-autoscroll-viewport {
   overflow-x: auto;
   overflow-y: hidden;
@@ -1498,14 +1498,47 @@ select.form-select::picker-icon {
   -webkit-overflow-scrolling: touch;
 }
 
+.bt-autoscroll-viewport.is-marquee-active {
+  overflow-x: hidden;
+}
+
 .bt-autoscroll-viewport::-webkit-scrollbar {
   display: none;
+}
+
+@keyframes bt-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
 }
 
 .bt-autoscroll-track {
   display: flex;
   gap: 1rem;
   width: max-content;
+  will-change: transform;
+  animation: bt-marquee 38s linear infinite;
+}
+
+.bt-autoscroll-viewport:hover .bt-autoscroll-track,
+.bt-autoscroll-viewport:focus-within .bt-autoscroll-track,
+.bt-autoscroll-track.is-paused {
+  animation-play-state: paused;
+}
+
+.bt-autoscroll-track.is-manual {
+  animation: none;
+  transform: none;
+  will-change: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bt-autoscroll-track {
+    animation: none;
+  }
 }
 
 .bt-auto-card {

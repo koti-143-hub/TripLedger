@@ -33,7 +33,20 @@ def _assemble_plan_context(plan: dict[str, Any]) -> Optional[dict[str, Any]]:
     if not route:
         return None
 
-    destination = data_repo.get_destination_by_id(route["destination_id"])
+    if "dest_description" in route and "dest_image" in route:
+        destination = {
+            "destination_id": route["destination_id"],
+            "destination_name": route["destination_name"],
+            "state": route["state"],
+            "country": route["country"],
+            "description": route["dest_description"],
+            "best_time_to_visit": route["best_time_to_visit"],
+            "latitude": route["dest_lat_ref"],
+            "longitude": route["dest_lng_ref"],
+            "image": route["dest_image"],
+        }
+    else:
+        destination = data_repo.get_destination_by_id(route["destination_id"])
     if not destination:
         return None
 

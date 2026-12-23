@@ -7,7 +7,7 @@ from flask import Flask, abort, jsonify, render_template, request, session
 from mysql.connector import Error as MySQLError
 
 from config import Config, _as_bool
-from db import check_db_health, init_pool
+from db import check_db_health, init_pool, release_request_connection
 from routes.main import main_bp
 from routes.auth import auth_bp
 from routes.admin import admin_bp
@@ -37,6 +37,7 @@ def create_app(test_config: dict | None = None) -> Flask:
     app.register_blueprint(main_bp)
     app.register_blueprint(auth_bp)
     app.register_blueprint(admin_bp)
+    app.teardown_appcontext(release_request_connection)
 
     def get_csrf_token() -> str:
         token = session.get("_csrf_token")

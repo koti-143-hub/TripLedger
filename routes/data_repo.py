@@ -1,105 +1,175 @@
-"""Database repository functions for BudgetTrip."""
+"""Database repository functions for BudgetTrip with thread-safe TTL catalog caching."""
 
-from typing import Any, Optional
+import threading
+import time
+from typing import Any, Callable, Optional
+from flask import current_app, has_app_context
+
 from db import fetch_all, fetch_one, execute_write, get_cursor
 
 
+_CACHE_TTL_SECONDS = 300.0
+_cache_lock = threading.Lock()
+_catalog_cache: dict[tuple[Any, ...], tuple[float, Any]] = {}
+
+
+def invalidate_catalog_cache() -> None:
+    """Clear cached reference travel data after admin writes."""
+    with _cache_lock:
+        _catalog_cache.clear()
+
+
+def _clone_cached(value: Any) -> Any:
+    if isinstance(value, list):
+        return [dict(item) if isinstance(item, dict) else item for item in value]
+    if isinstance(value, dict):
+        return dict(value)
+    return value
+
+
+def _cached(key: tuple[Any, ...], loader: Callable[[], Any]) -> Any:
+    if has_app_context() and current_app.config.get("TESTING"):
+        return loader()
+
+    now = time.monotonic()
+    with _cache_lock:
+        entry = _catalog_cache.get(key)
+        if entry is not None and (now - entry[0]) < _CACHE_TTL_SECONDS:
+            return _clone_cached(entry[1])
+
+    value = loader()
+    with _cache_lock:
+        _catalog_cache[key] = (time.monotonic(), value)
+    return _clone_cached(value)
+
+
 def get_popular_destinations(limit: int = 6) -> list[dict[str, Any]]:
-    return fetch_all(
-        "SELECT * FROM destinations ORDER BY destination_id ASC LIMIT %s",
-        (limit,),
+    return _cached(
+        ("popular_destinations", limit),
+        lambda: fetch_all(
+            "SELECT * FROM destinations ORDER BY destination_id ASC LIMIT %s",
+            (limit,),
+        ),
     )
 
 
 def get_all_destinations() -> list[dict[str, Any]]:
-    return fetch_all("SELECT * FROM destinations ORDER BY destination_name ASC")
-
-
-def get_all_sources() -> list[str]:
-    rows = fetch_all("SELECT DISTINCT source FROM routes ORDER BY source ASC")
-    return [r["source"] for r in rows]
-
-
-def get_all_route_destinations() -> list[str]:
-    rows = fetch_all("SELECT DISTINCT destination FROM routes ORDER BY destination ASC")
-    return [r["destination"] for r in rows]
-
-
-def get_all_routes_summary() -> list[dict[str, Any]]:
-    return fetch_all(
-        "SELECT route_id, source, destination, distance, estimated_duration FROM routes ORDER BY source, destination"
+    return _cached(
+        ("all_destinations",),
+        lambda: fetch_all("SELECT * FROM destinations ORDER BY destination_name ASC"),
     )
 
 
+def get_all_routes_summary() -> list[dict[str, Any]]:
+    return _cached(
+        ("all_routes_summary",),
+        lambda: fetch_all(
+            "SELECT route_id, source, destination, distance, estimated_duration FROM routes ORDER BY source, destination"
+        ),
+    )
+
+
+def get_all_sources() -> list[str]:
+    routes = get_all_routes_summary()
+    return sorted({r["source"] for r in routes})
+
+
+def get_all_route_destinations() -> list[str]:
+    routes = get_all_routes_summary()
+    return sorted({r["destination"] for r in routes})
+
+
 def find_route(source: str, destination: str) -> Optional[dict[str, Any]]:
-    return fetch_one(
-        """
-        SELECT r.*, d.destination_name, d.state, d.country, d.description AS dest_description,
-               d.best_time_to_visit, d.latitude AS dest_lat_ref, d.longitude AS dest_lng_ref, d.image AS dest_image
-        FROM routes r
-        JOIN destinations d ON r.destination_id = d.destination_id
-        WHERE LOWER(r.source) = LOWER(%s) AND LOWER(r.destination) = LOWER(%s)
-        """,
-        (source.strip(), destination.strip()),
+    key = ("find_route", source.strip().lower(), destination.strip().lower())
+    return _cached(
+        key,
+        lambda: fetch_one(
+            """
+            SELECT r.*, d.destination_name, d.state, d.country, d.description AS dest_description,
+                   d.best_time_to_visit, d.latitude AS dest_lat_ref, d.longitude AS dest_lng_ref, d.image AS dest_image
+            FROM routes r
+            JOIN destinations d ON r.destination_id = d.destination_id
+            WHERE LOWER(r.source) = LOWER(%s) AND LOWER(r.destination) = LOWER(%s)
+            """,
+            (source.strip(), destination.strip()),
+        ),
     )
 
 
 def get_destination_by_id(destination_id: int) -> Optional[dict[str, Any]]:
-    return fetch_one("SELECT * FROM destinations WHERE destination_id = %s", (destination_id,))
+    return _cached(
+        ("destination_by_id", int(destination_id)),
+        lambda: fetch_one("SELECT * FROM destinations WHERE destination_id = %s", (destination_id,)),
+    )
 
 
 def get_transports_for_route(route_id: int) -> list[dict[str, Any]]:
-    return fetch_all(
-        """
-        SELECT * FROM transportation
-        WHERE route_id = %s
-        ORDER BY FIELD(transport_type, 'Train', 'Bus', 'Car'), priority ASC, price_per_person ASC, price_per_vehicle ASC
-        """,
-        (route_id,),
+    return _cached(
+        ("transports_for_route", int(route_id)),
+        lambda: fetch_all(
+            """
+            SELECT * FROM transportation
+            WHERE route_id = %s
+            ORDER BY FIELD(transport_type, 'Train', 'Bus', 'Car'), priority ASC, price_per_person ASC, price_per_vehicle ASC
+            """,
+            (route_id,),
+        ),
     )
 
 
 def get_hotels_for_destination(destination_id: int) -> list[dict[str, Any]]:
-    return fetch_all(
-        """
-        SELECT * FROM hotels
-        WHERE destination_id = %s
-        ORDER BY priority ASC, rating DESC, price_per_night ASC
-        """,
-        (destination_id,),
+    return _cached(
+        ("hotels_for_destination", int(destination_id)),
+        lambda: fetch_all(
+            """
+            SELECT * FROM hotels
+            WHERE destination_id = %s
+            ORDER BY priority ASC, rating DESC, price_per_night ASC
+            """,
+            (destination_id,),
+        ),
     )
 
 
 def get_restaurants_for_destination(destination_id: int) -> list[dict[str, Any]]:
-    return fetch_all(
-        """
-        SELECT * FROM restaurants
-        WHERE destination_id = %s
-        ORDER BY priority ASC, rating DESC, price_per_person ASC
-        """,
-        (destination_id,),
+    return _cached(
+        ("restaurants_for_destination", int(destination_id)),
+        lambda: fetch_all(
+            """
+            SELECT * FROM restaurants
+            WHERE destination_id = %s
+            ORDER BY priority ASC, rating DESC, price_per_person ASC
+            """,
+            (destination_id,),
+        ),
     )
 
 
 def get_places_for_destination(destination_id: int) -> list[dict[str, Any]]:
-    return fetch_all(
-        """
-        SELECT * FROM tourist_places
-        WHERE destination_id = %s
-        ORDER BY priority ASC, rating DESC, entry_fee ASC
-        """,
-        (destination_id,),
+    return _cached(
+        ("places_for_destination", int(destination_id)),
+        lambda: fetch_all(
+            """
+            SELECT * FROM tourist_places
+            WHERE destination_id = %s
+            ORDER BY priority ASC, rating DESC, entry_fee ASC
+            """,
+            (destination_id,),
+        ),
     )
 
 
 def get_local_transports_for_destination(destination_id: int) -> list[dict[str, Any]]:
-    return fetch_all(
-        """
-        SELECT * FROM local_transport
-        WHERE destination_id = %s
-        ORDER BY priority ASC, minimum_fare ASC, per_km_charge ASC
-        """,
-        (destination_id,),
+    return _cached(
+        ("local_transports_for_destination", int(destination_id)),
+        lambda: fetch_all(
+            """
+            SELECT * FROM local_transport
+            WHERE destination_id = %s
+            ORDER BY priority ASC, minimum_fare ASC, per_km_charge ASC
+            """,
+            (destination_id,),
+        ),
     )
 
 

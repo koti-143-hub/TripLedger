@@ -5,11 +5,19 @@ from flask import Blueprint, Response, flash, redirect, render_template, request
 from mysql.connector import Error as MySQLError
 
 from db import execute_write, fetch_all
+from routes.data_repo import invalidate_catalog_cache
 from services.csv_importer import EXPORTABLE_TABLES, export_table_csv
 from services.validator import parse_positive_float, parse_positive_int, sanitize_image_path
 
 
 admin_bp = Blueprint("admin", __name__, url_prefix="/admin")
+
+
+@admin_bp.after_request
+def invalidate_cache_on_write(response):
+    if request.method in {"POST", "PUT", "PATCH", "DELETE"}:
+        invalidate_catalog_cache()
+    return response
 
 
 def admin_required(view):

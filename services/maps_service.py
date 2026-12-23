@@ -1,8 +1,12 @@
 """Google Maps Platform integration helper with graceful fallback."""
 
+import time
 from typing import Any, Optional
 import requests
 from flask import current_app
+
+_MAPS_CACHE: dict[tuple[str, str], tuple[float, Optional[dict[str, Any]]]] = {}
+_MAPS_CACHE_TTL = 3600.0
 
 
 def get_google_maps_route_info(
@@ -16,6 +20,11 @@ def get_google_maps_route_info(
     api_key = current_app.config.get("GOOGLE_MAPS_API_KEY", "")
     if not api_key:
         return None
+    cache_key = (source.strip().lower(), destination.strip().lower())
+    if not current_app.config.get("TESTING"):
+        cached = _MAPS_CACHE.get(cache_key)
+        if cached and (time.monotonic() - cached[0]) < _MAPS_CACHE_TTL:
+            return cached[1]
     try:
         resp = requests.get(
             "https://maps.googleapis.com/maps/api/distancematrix/json",
@@ -25,16 +34,18 @@ def get_google_maps_route_info(
                 "units": "metric",
                 "key": api_key,
             },
-            timeout=4,
+            timeout=1.5,
         )
         data = resp.json()
         if data.get("status") == "OK":
             element = data["rows"][0]["elements"][0]
             if element.get("status") == "OK":
-                return {
+                info = {
                     "distance_text": element["distance"]["text"],
                     "duration_text": element["duration"]["text"],
                 }
+                _MAPS_CACHE[cache_key] = (time.monotonic(), info)
+                return info
     except Exception:
         return None
     return None
