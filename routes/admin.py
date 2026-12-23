@@ -20,7 +20,15 @@ def admin_required(view):
             return redirect(url_for("auth.login", next=request.path))
         if session.get("user_role") != "admin":
             flash("Administrator privileges are required to access this area.", "danger")
-            return redirect(url_for("main.index")), 403
+            return (
+                render_template(
+                    "error.html",
+                    code=403,
+                    title="Administrator Access Required",
+                    message="Your account does not have administrator privileges to manage reference data.",
+                ),
+                403,
+            )
         return view(*args, **kwargs)
     return wrapped
 

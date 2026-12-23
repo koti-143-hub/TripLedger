@@ -161,7 +161,15 @@ def view_saved_trip(trip_id: int):
     saved_trip = data_repo.get_trip_by_id_for_user(trip_id, session["user_id"])
     if not saved_trip:
         flash("Saved trip not found or you do not have permission to view it.", "danger")
-        return redirect(url_for("auth.my_trips")), 404
+        return (
+            render_template(
+                "error.html",
+                code=404,
+                title="Saved Trip Not Found",
+                message="The requested trip record could not be found or belongs to another account.",
+            ),
+            404,
+        )
 
     saved_places = data_repo.get_trip_places(trip_id)
     route = data_repo.find_route(saved_trip["source"], saved_trip["destination"])
@@ -197,7 +205,15 @@ def load_saved_trip(trip_id: int):
     saved_trip = data_repo.get_trip_by_id_for_user(trip_id, session["user_id"])
     if not saved_trip:
         flash("Saved trip not found or access denied.", "danger")
-        return redirect(url_for("auth.my_trips")), 404
+        return (
+            render_template(
+                "error.html",
+                code=404,
+                title="Saved Trip Not Found",
+                message="The requested trip record could not be found or belongs to another account.",
+            ),
+            404,
+        )
 
     route = data_repo.find_route(saved_trip["source"], saved_trip["destination"])
     if not route:
@@ -230,6 +246,14 @@ def delete_trip(trip_id: int):
     deleted = data_repo.delete_trip_for_user(trip_id, session["user_id"])
     if not deleted:
         flash("Trip not found or you do not have permission to delete it.", "danger")
-        return redirect(url_for("auth.my_trips")), 404
+        return (
+            render_template(
+                "error.html",
+                code=404,
+                title="Saved Trip Not Found",
+                message="The requested trip record could not be found or belongs to another account.",
+            ),
+            404,
+        )
     flash("Saved trip deleted.", "info")
     return redirect(url_for("auth.my_trips"))
